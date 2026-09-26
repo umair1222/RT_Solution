@@ -1,0 +1,352 @@
+@{
+    ViewData["Title"] = "Sales & Purchase Reports";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+}
+
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #1e1b4b 100%);
+        --accent-color: #6366f1;
+        --accent-hover: #4f46e5;
+        --border-color: #e2e8f0;
+        --bg-light: #f8fafc;
+        --text-slate: #475569;
+    }
+
+    body {
+        background-color: #f1f5f9;
+    }
+
+    .reports-page {
+        font-family: 'Inter', sans-serif;
+    }
+
+    .page-header {
+        background: var(--primary-gradient);
+        color: #fff;
+        padding: 24px 32px;
+        border-radius: 16px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 20px rgba(99, 102, 241, 0.15);
+    }
+
+    .page-header h1 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .page-header p {
+        margin: 4px 0 0;
+        opacity: 0.75;
+        font-size: 0.88rem;
+    }
+
+    .card-filter {
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+
+    .filter-section-title {
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+        margin-bottom: 12px;
+    }
+
+    .report-opt-btn {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 14px 18px;
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        margin-bottom: 10px;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .report-opt-btn:hover {
+        border-color: var(--accent-color);
+        background: var(--bg-light);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.05);
+    }
+
+    .report-opt-btn.active {
+        background: #e0e7ff;
+        border-color: var(--accent-color);
+        color: var(--accent-hover);
+        font-weight: 600;
+    }
+
+    .report-opt-btn i {
+        font-size: 1.2rem;
+        margin-right: 14px;
+        color: var(--accent-color);
+        width: 24px;
+        text-align: center;
+    }
+
+    .report-opt-btn .desc {
+        font-size: 0.75rem;
+        color: #64748b;
+        font-weight: normal;
+        margin-top: 2px;
+        display: block;
+    }
+
+    .btn-generate {
+        background: var(--accent-color);
+        color: #fff;
+        font-weight: 600;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 20px;
+        transition: background 0.2s;
+        width: 100%;
+    }
+
+    .btn-generate:hover {
+        background: var(--accent-hover);
+        color: #fff;
+    }
+
+    /* Preview Iframe Container */
+    .preview-container {
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        min-height: 600px;
+        height: calc(100vh - 180px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+    }
+
+    .preview-placeholder {
+        text-align: center;
+        color: #94a3b8;
+    }
+
+    .preview-placeholder i {
+        font-size: 4rem;
+        margin-bottom: 16px;
+        color: #cbd5e1;
+    }
+
+    .preview-iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        border-radius: 14px;
+    }
+
+    .loader-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.85);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+        border-radius: 14px;
+    }
+</style>
+
+<div class="reports-page container-fluid py-3">
+    <!-- Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-chart-line mr-3"></i>Sales &amp; Purchase Reports</h1>
+        <p>Analyze comparative sales vs purchases, or drill down into chronological detailed monthly reports (PDF format).</p>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-md-4">
+            <div class="card card-filter shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title m-0 font-weight-bold"><i class="fas fa-sliders-h text-primary mr-2"></i> Report Configurator</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Report Option Selector -->
+                    <div class="filter-section-title">Select Report Type</div>
+                    
+                    <button class="report-opt-btn active" id="btn-ms" onclick="selectReport('SalesPurchaseMonthlySummary')">
+                        <i class="fas fa-chart-bar"></i>
+                        <div>
+                            <strong>Monthly Comparative Summary</strong>
+                            <span class="desc">Monthly sales vs purchases totals</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-sd" onclick="selectReport('MonthlySalesDetail')">
+                        <i class="fas fa-file-invoice"></i>
+                        <div>
+                            <strong>Monthly Sales Detail</strong>
+                            <span class="desc">Chronological monthly sales invoices</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-pd" onclick="selectReport('MonthlyPurchaseDetail')">
+                        <i class="fas fa-file-signature"></i>
+                        <div>
+                            <strong>Monthly Purchases Detail</strong>
+                            <span class="desc">Chronological monthly purchase invoices</span>
+                        </div>
+                    </button>
+
+                    <button class="report-opt-btn" id="btn-spa" onclick="selectReport('SupplierPayableAging')">
+                        <i class="fas fa-history"></i>
+                        <div>
+                            <strong>Supplier Payable Aging</strong>
+                            <span class="desc">Aging buckets for outstanding payables</span>
+                        </div>
+                    </button>
+
+                    <hr class="my-4" />
+
+                    <!-- Dynamic Filter Form Inputs -->
+                    <div class="filter-section-title">Report Parameters</div>
+                    
+                    <form id="filterForm" onsubmit="generateReport(event)">
+                        <!-- Year Selector (For Summary) -->
+                        <div class="form-group" id="grp-year">
+                            <label class="font-weight-600 small text-muted">Select Year</label>
+                            <select id="year" class="form-control form-control-sm">
+                                <option value="2026">2026</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                            </select>
+                        </div>
+
+                        <!-- Target Month Selector (For Details) -->
+                        <div class="form-group" id="grp-month" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Select Month</label>
+                            <input type="month" id="targetMonth" class="form-control form-control-sm" />
+                        </div>
+
+                        <!-- As Of Date Selector (For Aging Report) -->
+                        <div class="form-group" id="grp-asofdate" style="display:none;">
+                            <label class="font-weight-600 small text-muted">As Of Date</label>
+                            <input type="date" id="asOfDate" class="form-control form-control-sm" />
+                        </div>
+
+                        <button type="submit" class="btn btn-generate mt-3 shadow-sm">
+                            <i class="fas fa-sync-alt mr-2"></i> Generate Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Pane -->
+        <div class="col-md-8">
+            <div class="preview-container" id="previewPane">
+                <!-- Loader Overlay -->
+                <div class="loader-overlay" id="reportLoader" style="display:none;">
+                    <i class="fas fa-circle-notch fa-spin fa-3x text-primary mb-3"></i>
+                    <h5 class="font-weight-bold text-dark m-0">Compiling Business Report</h5>
+                    <p class="text-muted small mt-1">Retrieving transaction summaries and rendering PDF layout...</p>
+                </div>
+
+                <!-- Initial Placeholder -->
+                <div class="preview-placeholder" id="placeholderView">
+                    <i class="fas fa-file-pdf"></i>
+                    <h4>Report Preview</h4>
+                    <p class="text-muted small">Configure your filters on the left and click **Generate Report** to preview the PDF.</p>
+                </div>
+
+                <!-- Iframe Viewer (Initially hidden) -->
+                <iframe class="preview-iframe" id="reportIframe" style="display:none;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let currentReport = 'SalesPurchaseMonthlySummary';
+
+    $(function() {
+        // Set default values
+        const today = new Date();
+        const currentYear = today.getFullYear();
+        const currentMonthString = today.toISOString().substring(0, 7); // yyyy-MM
+        const currentDateString = today.toISOString().split('T')[0]; // yyyy-MM-dd
+
+        $('#year').val(currentYear);
+        $('#targetMonth').val(currentMonthString);
+        $('#asOfDate').val(currentDateString);
+    });
+
+    function selectReport(reportType) {
+        currentReport = reportType;
+        
+        // Update active class on side navigation options
+        $('.report-opt-btn').removeClass('active');
+        if (reportType === 'SalesPurchaseMonthlySummary') $('#btn-ms').addClass('active');
+        if (reportType === 'MonthlySalesDetail') $('#btn-sd').addClass('active');
+        if (reportType === 'MonthlyPurchaseDetail') $('#btn-pd').addClass('active');
+        if (reportType === 'SupplierPayableAging') $('#btn-spa').addClass('active');
+
+        // Toggle filter fields visibility based on report selection
+        $('#grp-year').hide();
+        $('#grp-month').hide();
+        $('#grp-asofdate').hide();
+
+        if (reportType === 'SalesPurchaseMonthlySummary') {
+            $('#grp-year').show();
+        } else if (reportType === 'SupplierPayableAging') {
+            $('#grp-asofdate').show();
+        } else {
+            // Details
+            $('#grp-month').show();
+        }
+    }
+
+    function generateReport(e) {
+        e.preventDefault();
+
+        // Show Loader & hide placeholder/previous iframe
+        $('#reportLoader').show();
+        $('#placeholderView').hide();
+        $('#reportIframe').hide();
+
+        // Build Report URL
+        let url = `/InventoryReports/GetSalesPurchaseReport?reportType=${currentReport}`;
+        
+        if (currentReport === 'SalesPurchaseMonthlySummary') {
+            url += `&year=${$('#year').val()}`;
+        } else if (currentReport === 'SupplierPayableAging') {
+            url += `&asOfDate=${$('#asOfDate').val()}`;
+        } else {
+            url += `&targetMonth=${$('#targetMonth').val()}`;
+        }
+
+        // Set iframe source to URL
+        const iframe = document.getElementById('reportIframe');
+        
+        // Attach onload handler to dismiss loader once PDF finishes rendering/loading
+        iframe.onload = function() {
+            $('#reportLoader').fadeOut(200);
+            $('#reportIframe').fadeIn(200);
+        };
+        
+        iframe.src = url;
+    }
+</script>
+}

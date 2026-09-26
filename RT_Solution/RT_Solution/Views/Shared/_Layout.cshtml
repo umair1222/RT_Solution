@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Retail Management System</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="~/css/global-styles.css" />
+    <link rel="stylesheet" href="~/css/layout-styles.css" />
+    <link rel="stylesheet" href="~/css/components-styles.css" />
+    
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-container">
+                <div class="logo-icon">
+                    <i class="fas fa-store"></i>
+                </div>
+                <span class="logo-text">RetailPro</span>
+            </div>
+            <button class="sidebar-collapse-btn" id="sidebarToggle">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <!-- Dashboard -->
+            <div class="nav-group">
+                <a href="@Url.Action("Index", "Dashboard")" class="nav-link">
+                    <i class="nav-icon fas fa-chart-line"></i>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+            </div>
+
+            <!-- Sales Management -->
+            <div class="nav-section">
+                <h6 class="nav-section-title">Sales</h6>
+                <a href="@Url.Action("Index", "Orders")" class="nav-link">
+                    <i class="nav-icon fas fa-shopping-cart"></i>
+                    <span class="nav-text">Orders</span>
+                    <span class="nav-badge">12</span>
+                </a>
+                <a href="@Url.Action("Index", "Quotations")" class="nav-link">
+                    <i class="nav-icon fas fa-file-invoice"></i>
+                    <span class="nav-text">Quotations</span>
+                </a>
+                <a href="@Url.Action("Index", "Invoices")" class="nav-link">
+                    <i class="nav-icon fas fa-receipt"></i>
+                    <span class="nav-text">Invoices</span>
+                </a>
+                <a href="@Url.Action("Index", "Returns")" class="nav-link">
+                    <i class="nav-icon fas fa-undo"></i>
+                    <span class="nav-text">Returns</span>
+                </a>
+            </div>
+
+            <!-- Inventory Management -->
+            <div class="nav-section">
+                <h6 class="nav-section-title">Inventory</h6>
+                <a href="@Url.Action("Index", "Products")" class="nav-link">
+                    <i class="nav-icon fas fa-box"></i>
+                    <span class="nav-text">Products</span>
+                </a>
+                <a href="@Url.Action("Index", "Stock")" class="nav-link">
+                    <i class="nav-icon fas fa-warehouse"></i>
+                    <span class="nav-text">Stock</span>
+                </a>
+                <a href="@Url.Action("Index", "Batches")" class="nav-link">
+                    <i class="nav-icon fas fa-cubes"></i>
+                    <span class="nav-text">Batches</span>
+                </a>
+                <a href="@Url.Action("Index", "Movements")" class="nav-link">
+                    <i class="nav-icon fas fa-arrows-alt"></i>
+                    <span class="nav-text">Stock Movements</span>
+                </a>
+            </div>
+
+            <!-- Procurement -->
+            <div class="nav-section">
+                <h6 class="nav-section-title">Procurement</h6>
+                <a href="@Url.Action("Index", "PurchaseOrders")" class="nav-link">
+                    <i class="nav-icon fas fa-dolly"></i>
+                    <span class="nav-text">Purchase Orders</span>
+                </a>
+                <a href="@Url.Action("Index", "Suppliers")" class="nav-link">
+                    <i class="nav-icon fas fa-people-carry"></i>
+                    <span class="nav-text">Suppliers</span>
+                </a>
+                <a href="@Url.Action("Index", "GoodsReceipt")" class="nav-link">
+                    <i class="nav-icon fas fa-clipboard-list"></i>
+                    <span class="nav-text">GRN</span>
+                </a>
+            </div>
+
+            <!-- Customers & Payments -->
+            <div class="nav-section">
+                <h6 class="nav-section-title">Customers</h6>
+                <a href="@Url.Action("Index", "Customers")" class="nav-link">
+                    <i class="nav-icon fas fa-users"></i>
+                    <span class="nav-text">Customers</span>
+                </a>
+                <a href="@Url.Action("Index", "Payments")" class="nav-link">
+                    <i class="nav-icon fas fa-credit-card"></i>
+                    <span class="nav-text">Payments</span>
+                </a>
+            </div>
+
+            <!-- Administration -->
+            <div class="nav-section">
+                <h6 class="nav-section-title">Admin</h6>
+                <a href="@Url.Action("Index", "Users")" class="nav-link">
+                    <i class="nav-icon fas fa-user-tie"></i>
+                    <span class="nav-text">Users</span>
+                </a>
+                <a href="@Url.Action("Index", "Locations")" class="nav-link">
+                    <i class="nav-icon fas fa-map-marker-alt"></i>
+                    <span class="nav-text">Locations</span>
+                </a>
+                <a href="@Url.Action("Index", "Settings")" class="nav-link">
+                    <i class="nav-icon fas fa-cog"></i>
+                    <span class="nav-text">Settings</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-profile">
+                <div class="avatar">
+                    <img src="https://ui-avatars.com/api/?name=John+Doe&background=6366f1&color=fff" alt="User">
+                </div>
+                <div class="user-info">
+                    <h6>John Doe</h6>
+                    <p>Administrator</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+        <!-- Top Navigation Bar -->
+        <header class="top-navbar">
+            <div class="navbar-container">
+                <div class="navbar-left">
+                    <button class="mobile-menu-btn" id="mobileSidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+
+                <div class="navbar-center">
+                    <div class="search-container">
+                        <i class="fas fa-search"></i>
+                        <input type="text" class="search-input" placeholder="Search products, orders, customers...">
+                    </div>
+                </div>
+
+                <div class="navbar-right">
+                    <!-- Notifications -->
+                    <div class="navbar-item">
+                        <button class="icon-btn" data-bs-toggle="dropdown">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-badge">3</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end notification-dropdown">
+                            <div class="dropdown-header">Notifications</div>
+                            <a class="dropdown-item" href="#">
+                                <div class="notification-item">
+                                    <div class="notification-icon success">
+                                        <i class="fas fa-check-circle"></i>
+                                    </div>
+                                    <div class="notification-content">
+                                        <h6>Order Completed</h6>
+                                        <p>Order #1234 has been delivered</p>
+                                        <small>2 hours ago</small>
+                                    </div>
+                                </div>
+                            </a>
+                            <a class="dropdown-item" href="#">
+                                <div class="notification-item">
+                                    <div class="notification-icon warning">
+                                        <i class="fas fa-exclamation-circle"></i>
+                                    </div>
+                                    <div class="notification-content">
+                                        <h6>Low Stock Alert</h6>
+                                        <p>5 products are running low</p>
+                                        <small>1 hour ago</small>
+                                    </div>
+                                </div>
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item text-center" href="#">View All</a>
+                        </div>
+                    </div>
+
+                    <!-- Messages -->
+                    <div class="navbar-item">
+                        <button class="icon-btn" data-bs-toggle="dropdown">
+                            <i class="fas fa-envelope"></i>
+                            <span class="notification-badge">2</span>
+                        </button>
+                    </div>
+
+                    <!-- User Menu -->
+                    <div class="navbar-item">
+                        <button class="icon-btn user-menu-btn" data-bs-toggle="dropdown">
+                            <img src="https://ui-avatars.com/api/?name=John+Doe&background=6366f1&color=fff" alt="User" class="user-avatar">
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end user-dropdown">
+                            <a class="dropdown-item" href="@Url.Action("Profile", "Account")">
+                                <i class="fas fa-user me-2"></i>My Profile
+                            </a>
+                            <a class="dropdown-item" href="@Url.Action("Settings", "Account")">
+                                <i class="fas fa-cog me-2"></i>Settings
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" href="@Url.Action("Logout", "Account")">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Breadcrumb Navigation -->
+        <nav class="breadcrumb-nav" aria-label="breadcrumb">
+            <div class="breadcrumb-container">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="@Url.Action("Index", "Dashboard")">Home</a>
+                    </li>
+                    @if (ViewData["BreadcrumbParent"] != null)
+                    {
+                        <li class="breadcrumb-item">
+                            <a href="@ViewData["BreadcrumbParentUrl"]">@ViewData["BreadcrumbParent"]</a>
+                        </li>
+                    }
+                    <li class="breadcrumb-item active">@ViewData["Title"]</li>
+                </ol>
+            </div>
+        </nav>
+
+        <!-- Main Page Content -->
+        <main class="main-content">
+            <div class="content-container">
+                @RenderBody()
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-container">
+                <div class="footer-content">
+                    <p>&copy; 2024 Retail Management System. All rights reserved.</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#">Terms</a>
+                    <a href="#">Privacy</a>
+                    <a href="#">Support</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.min.js"></script>
+    
+    <!-- Global Scripts -->
+    <script src="~/js/global-scripts.js"></script>
+    
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

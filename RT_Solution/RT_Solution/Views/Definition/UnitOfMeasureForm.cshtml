@@ -1,0 +1,100 @@
+@model DataBaseLayer.Models.UnitOfMeasure
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = Model.UomId > 0 ? "Edit Unit" : "Add New Unit";
+}
+
+<div class="container-fluid">
+    <form asp-action="UpsertUnitOfMeasure" method="post">
+        <input type="hidden" asp-for="UomId" />
+
+        <div class="row mb-3 mt-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="m-0 text-dark"><i class="fas fa-balance-scale mr-2"></i> @ViewData["Title"]</h2>
+                    <p class="text-muted">Define a new measurement unit for your inventory products.</p>
+                </div>
+                <div>
+                    <a asp-action="UnitOfMeasureList" asp-controller="Definition" class="btn btn-secondary shadow-sm mr-2">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to List
+                    </a>
+                    <button type="submit" class="btn btn-primary shadow-sm px-4">
+                        <i class="fas fa-save mr-1"></i> Save Unit
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-primary"><i class="fas fa-info-circle mr-2"></i> Unit Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold">Unit Code <span class="text-danger">*</span></label>
+                                @{
+                                    var isAuto = (ViewBag.AutoGenerateCodes as string) == "true";
+                                    var codeVal = string.IsNullOrEmpty(Model.UomCode) ? (isAuto ? "AUTO-GENERATED" : "") : Model.UomCode;
+                                }
+                                <input asp-for="UomCode" class="form-control @(isAuto ? "bg-light" : "text-uppercase")" value="@codeVal" readonly="@isAuto" placeholder="e.g. U-001" required />
+                                <small class="text-muted">Short identifier (max 20 chars).</small>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold">Unit Name <span class="text-danger">*</span></label>
+                                <input asp-for="UomName" class="form-control" placeholder="e.g. Kilograms" required />
+                                <small class="text-muted">Full descriptive name.</small>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold">Multiplier <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" asp-for="Multiplier" class="form-control" required />
+                                <small class="text-muted">Conversion factor (e.g. 12 for Dozen).</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-secondary"><i class="fas fa-toggle-on mr-2"></i> Visibility</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="custom-control custom-switch custom-switch-lg custom-switch-success">
+                            <input type="checkbox" class="custom-control-input" asp-for="IsActive">
+                            <label class="custom-control-label font-weight-bold" for="IsActive">Active Unit</label>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0">Inactive units won't appear in product selection menus.</p>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0 bg-light">
+                    <div class="card-body text-center py-4">
+                        <i class="fas fa-info-circle fa-4x text-muted mb-3"></i>
+                        <h6>Standard Units</h6>
+                        <p class="small text-muted mb-0">Common units include <strong>PCS</strong> (Pieces), <strong>KG</strong> (Kilograms), <strong>MTR</strong> (Meters), and <strong>Ltr</strong> (Liters).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .custom-switch-lg .custom-control-label::before {
+        height: 1.5rem;
+        width: 2.5rem;
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-label::after {
+        width: calc(1.5rem - 4px);
+        height: calc(1.5rem - 4px);
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-input:checked ~ .custom-control-label::after {
+        transform: translateX(1rem);
+    }
+</style>

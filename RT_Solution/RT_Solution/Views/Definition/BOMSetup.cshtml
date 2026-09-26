@@ -1,0 +1,319 @@
+@model DataBaseLayer.Models.Product
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = $"BOM Setup - {Model.ProductName}";
+    var allProducts = ViewBag.AllProducts as IEnumerable<DataBaseLayer.Models.Product> ?? new List<DataBaseLayer.Models.Product>();
+}
+
+<div class="container-fluid py-4">
+    <!-- Product Selector Header Card -->
+    <div class="card shadow-sm border-0 mb-4 bg-white border-left-danger">
+        <div class="card-body py-3 d-flex align-items-center justify-content-between flex-wrap">
+            <div class="d-flex align-items-center mr-3 mb-2 mb-md-0">
+                <div class="bg-danger text-white rounded-circle p-3 d-flex align-items-center justify-content-center mr-3" style="width: 50px; height: 50px;">
+                    <i class="fas fa-boxes fa-lg"></i>
+                </div>
+                <div>
+                    <h5 class="m-0 font-weight-bold text-dark">Recipe Configuration</h5>
+                    <p class="text-muted small mb-0">Select a Finished Good or Production Item to edit its bill of materials</p>
+                </div>
+            </div>
+            <div style="min-width: 320px;">
+                <select id="parentProductSelector" class="form-control font-weight-bold border-danger text-danger shadow-sm" onchange="switchBOMProduct(this)">
+                    @foreach (var prod in ViewBag.BOMProducts as IEnumerable<DataBaseLayer.Models.Product> ?? new List<DataBaseLayer.Models.Product>())
+                    {
+                        <option value="@prod.ProductId" selected="@(prod.ProductId == Model.ProductId ? "selected" : null)">
+                            @prod.ProductName (@prod.ProductCode) [@(prod.ProductType == "FinishedGood" ? "Finished Good" : "Production Item")]
+                        </option>
+                    }
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <form asp-action="SaveBOM" method="post" id="bomForm">
+        <input type="hidden" name="productId" value="@Model.ProductId" />
+
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="m-0 text-dark"><i class="fas fa-tools mr-2 text-danger"></i> Bill of Materials (BOM) Setup</h2>
+                    <p class="text-muted mb-0">Manage recipe ingredients and raw material ratios for <strong>@Model.ProductName</strong> (@Model.ProductCode).</p>
+                </div>
+                <div>
+                    <a asp-action="BOMList" asp-controller="Definition" class="btn btn-outline-danger shadow-sm mr-2">
+                        <i class="fas fa-list mr-1"></i> BOM List
+                    </a>
+                    <a asp-action="ProductList" asp-controller="Definition" class="btn btn-secondary shadow-sm mr-2">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to Products
+                    </a>
+                    <button type="submit" class="btn btn-danger shadow-sm px-4">
+                        <i class="fas fa-save mr-1"></i> Save BOM Recipe
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm border-left-success" role="alert">
+                <i class="fas fa-check-circle mr-2"></i> @TempData["SuccessMessage"]
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        }
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm border-left-danger" role="alert">
+                <i class="fas fa-exclamation-triangle mr-2"></i> @TempData["ErrorMessage"]
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        }
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title m-0 font-weight-bold text-danger"><i class="fas fa-receipt mr-2"></i> Recipe Ingredients</h5>
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="addBOMRow()">
+                            <i class="fas fa-plus mr-1"></i> Add Component
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0" id="tblBOM">
+                                <thead class="bg-light small text-uppercase font-weight-bold">
+                                    <tr>
+                                        <th>Component Product <span class="text-danger">*</span></th>
+                                        <th width="140px">Recipe Qty <span class="text-danger">*</span></th>
+                                        <th width="110px">Recipe Unit</th>
+                                        <th width="140px">Base Qty (Calc)</th>
+                                        <th width="100px">Base Unit</th>
+                                        <th width="50px"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.BillOfMaterialParentProducts != null && Model.BillOfMaterialParentProducts.Any())
+                                    {
+                                        int i = 0;
+                                        foreach (var bom in Model.BillOfMaterialParentProducts)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <input type="hidden" name="components[@i].Bomid" value="@bom.Bomid" />
+                                                    <select name="components[@i].ComponentProductId" class="form-control form-control-sm bom-product-select" required onchange="handleProductChange(this)">
+                                                        <option value="">-- Select Product --</option>
+                                                        @foreach (var prod in allProducts)
+                                                        {
+                                                            <option value="@prod.ProductId" data-uom="@prod.UnitOfMeasure" selected="@(prod.ProductId == bom.ComponentProductId ? "selected" : null)">
+                                                                @prod.ProductName (@prod.ProductCode)
+                                                            </option>
+                                                        }
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="number" step="0.0001" class="form-control form-control-sm bom-user-qty-input" value="@bom.Quantity" placeholder="0.0000" min="0.0001" required oninput="recalculateBaseQty(this)" />
+                                                </td>
+                                                <td>
+                                                    <select class="form-control form-control-sm bom-uom-select" onchange="handleUomChange(this)">
+                                                        <option value="1" data-uom-name="@(bom.ComponentProduct?.UnitOfMeasure ?? "Kg")">@(bom.ComponentProduct?.UnitOfMeasure ?? "Kg")</option>
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="number" step="0.0001" class="form-control form-control-sm bom-base-qty-input" name="components[@i].Quantity" value="@bom.Quantity" readonly placeholder="0.0000" />
+                                                </td>
+                                                <td class="align-middle text-center">
+                                                    <span class="bom-base-uom-label badge badge-secondary">@(bom.ComponentProduct?.UnitOfMeasure ?? "Kg")</span>
+                                                </td>
+                                                <td class="text-center align-middle">
+                                                    <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeBOMRow(this)">
+                                                        <i class="fas fa-times-circle"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            i++;
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 border-left-danger mb-4">
+                    <div class="card-body">
+                        <h6 class="font-weight-bold text-danger mb-2"><i class="fas fa-info-circle mr-1"></i> What is a BOM?</h6>
+                        <p class="text-muted small leading-relaxed mb-0">
+                            A Bill of Materials (BOM) defines the list of raw materials, assemblies, and sub-components, along with their exact quantities, required to produce one unit of a finished product.
+                        </p>
+                        <hr class="my-3" />
+                        <p class="text-muted small leading-relaxed mb-0">
+                            When producing this finished item, the raw materials configured here will have their inventory levels automatically deducted from stock.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function switchBOMProduct(select) {
+            var val = $(select).val();
+            if (val) {
+                window.location.href = '/Definition/BOMSetup?productId=' + val;
+            }
+        }
+
+        var allProductsJson = @Html.Raw(Json.Serialize(allProducts.Select(p => new { productId = p.ProductId, productName = p.ProductName, productCode = p.ProductCode, unitOfMeasure = p.UnitOfMeasure })));
+        var allConversionsJson = @Html.Raw(Json.Serialize(((IEnumerable<DataBaseLayer.Models.UnitOfMeasureConversion>)ViewBag.Conversions ?? new List<DataBaseLayer.Models.UnitOfMeasureConversion>()).Select(c => new {
+            productId = c.ProductId,
+            fromUom = c.FromUom,
+            toUom = c.ToUom,
+            factor = c.ConversionFactor
+        })));
+        var bomIndex = @(Model.BillOfMaterialParentProducts?.Count ?? 0);
+
+        $(document).ready(function () {
+            $('#tblBOM tbody tr').each(function () {
+                initializeRowUoms(this);
+            });
+        });
+
+        function formatDecimal(val) {
+            return Number(parseFloat(val).toFixed(4));
+        }
+
+        function initializeRowUoms(row) {
+            var $row = $(row);
+            var $productSelect = $row.find('.bom-product-select');
+            var productId = $productSelect.val();
+            if (!productId) return;
+
+            var product = allProductsJson.find(p => p.productId == productId);
+            var baseUom = (product && product.unitOfMeasure) ? product.unitOfMeasure : 'Kg';
+
+            // Set base UOM label text
+            $row.find('.bom-base-uom-label').text(baseUom);
+
+            var $uomSelect = $row.find('.bom-uom-select');
+            $uomSelect.empty();
+
+            // Add Base UOM
+            $uomSelect.append(`<option value="1" data-uom-name="${baseUom}">${baseUom}</option>`);
+
+            // Add conversions
+            if (allConversionsJson && allConversionsJson.length > 0) {
+                var conversions = allConversionsJson.filter(c => c.productId == productId);
+                conversions.forEach(function (conv) {
+                    $uomSelect.append(`<option value="${conv.factor}" data-uom-name="${conv.fromUom}">${conv.fromUom}</option>`);
+                });
+            }
+
+            // By default, since database quantity is in base unit, set dropdown to base UOM
+            $uomSelect.val("1");
+        }
+
+        function addBOMRow() {
+            var options = '<option value="">-- Select Product --</option>';
+            if (allProductsJson && allProductsJson.length > 0) {
+                allProductsJson.forEach(function (prod) {
+                    options += `<option value="${prod.productId}">${prod.productName} (${prod.productCode})</option>`;
+                });
+            }
+
+            var row = `
+                <tr>
+                    <td>
+                        <input type="hidden" name="components[${bomIndex}].Bomid" value="0" />
+                        <select name="components[${bomIndex}].ComponentProductId" class="form-control form-control-sm bom-product-select" required onchange="handleProductChange(this)">
+                            ${options}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" step="0.0001" class="form-control form-control-sm bom-user-qty-input" placeholder="0.0000" min="0.0001" required oninput="recalculateBaseQty(this)" />
+                    </td>
+                    <td>
+                        <select class="form-control form-control-sm bom-uom-select" onchange="handleUomChange(this)">
+                            <option value="1" data-uom-name="Kg">Kg</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" step="0.0001" class="form-control form-control-sm bom-base-qty-input" name="components[${bomIndex}].Quantity" readonly placeholder="0.0000" />
+                    </td>
+                    <td class="align-middle text-center">
+                        <span class="bom-base-uom-label badge badge-secondary">Kg</span>
+                    </td>
+                    <td class="text-center align-middle">
+                        <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeBOMRow(this)">
+                            <i class="fas fa-times-circle"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+            var $newRow = $(row);
+            $('#tblBOM tbody').append($newRow);
+            bomIndex++;
+        }
+
+        function handleProductChange(select) {
+            var $select = $(select);
+            var $row = $select.closest('tr');
+            
+            initializeRowUoms($row);
+            
+            // Reset inputs
+            $row.find('.bom-user-qty-input').val('');
+            $row.find('.bom-base-qty-input').val('');
+        }
+
+        function recalculateBaseQty(input) {
+            var $input = $(input);
+            var $row = $input.closest('tr');
+            var userQty = parseFloat($input.val()) || 0;
+            var $uomSelect = $row.find('.bom-uom-select');
+            var factor = parseFloat($uomSelect.val()) || 1.0;
+            
+            var baseQty = userQty * factor;
+            $row.find('.bom-base-qty-input').val(formatDecimal(baseQty));
+        }
+
+        function handleUomChange(select) {
+            var $select = $(select);
+            var $row = $select.closest('tr');
+            var $userInput = $row.find('.bom-user-qty-input');
+            var $baseInput = $row.find('.bom-base-qty-input');
+            
+            var factor = parseFloat($select.val()) || 1.0;
+            var baseQty = parseFloat($baseInput.val()) || 0;
+
+            var userQty = baseQty / factor;
+            $userInput.val(formatDecimal(userQty));
+        }
+
+        function removeBOMRow(btn) {
+            $(btn).closest('tr').remove();
+            reindexBOM();
+        }
+
+        function reindexBOM() {
+            $('#tblBOM tbody tr').each(function(index) {
+                $(this).find('input, select').each(function() {
+                    var name = $(this).attr('name');
+                    if (name) {
+                        var newName = name.replace(/\[\d+\]/, '[' + index + ']');
+                        $(this).attr('name', newName);
+                    }
+                });
+            });
+            bomIndex = $('#tblBOM tbody tr').length;
+        }
+    </script>
+}

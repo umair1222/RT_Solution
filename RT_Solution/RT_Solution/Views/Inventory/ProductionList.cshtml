@@ -1,0 +1,114 @@
+@model IEnumerable<DataBaseLayer.Models.ProductionEntry>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Production & Assembly Logs";
+}
+
+<style>
+    .prod-card {
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    }
+
+    .btn-action {
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.8rem;
+        transition: all 0.2s;
+    }
+
+    .table-prod th {
+        background-color: #f8fafc;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: #475569;
+        letter-spacing: 0.05em;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .table-prod td {
+        vertical-align: middle;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800 font-weight-bold"><i class="fas fa-tools mr-2 text-primary"></i> Production & Assembly Logs</h1>
+            <p class="text-muted mb-0">Track finished goods production runs and stock conversions from components.</p>
+        </div>
+        <a href="@Url.Action("ProductionForm", "Inventory")" class="btn btn-primary px-4 py-2" style="border-radius:12px; font-weight:600; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);">
+            <i class="fas fa-plus mr-2"></i> Record Production Run
+        </a>
+    </div>
+
+    <!-- Main List Card -->
+    <div class="card prod-card shadow mb-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-prod mb-0 align-middle" id="prodTable">
+                    <thead>
+                        <tr>
+                            <th>Production No.</th>
+                            <th>Finished Good</th>
+                            <th>Location</th>
+                            <th>Date</th>
+                            <th class="text-right">Quantity Produced</th>
+                            <th>Batch Number</th>
+                            <th>Recorded By</th>                         
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="font-weight-bold text-primary">@item.ProductionNumber</span>
+                                </td>
+                                <td>
+                                    <div class="font-weight-bold text-gray-800">@item.Product.ProductName</div>
+                                    <small class="text-muted">@item.Product.ProductCode</small>
+                                </td>
+                                <td>
+                                    <div><i class="fas fa-warehouse text-muted mr-1"></i> @item.Location.LocationName</div>
+                                </td>
+                                <td>@item.ProductionDate.ToString("dd MMM yyyy HH:mm")</td>
+                                <td class="text-right font-weight-bold text-success">
+                                    @item.Quantity.ToString("N2") @item.Product.UnitOfMeasure
+                                </td>
+                                <td>
+                                    @if (item.Batch != null)
+                                    {
+                                        <span class="badge badge-info"><i class="fas fa-barcode mr-1"></i> @item.Batch.BatchNumber</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">N/A</span>
+                                    }
+                                </td>
+                                <td>
+                                    <i class="fas fa-user-circle text-muted mr-1"></i> @(item.CreatedByNavigation != null ? $"{item.CreatedByNavigation.FirstName} {item.CreatedByNavigation.LastName}" : "System")
+                                </td>
+                              
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#prodTable').DataTable({
+                "order": [[3, "desc"]],
+                "pageLength": 10
+            });
+        });
+    </script>
+}

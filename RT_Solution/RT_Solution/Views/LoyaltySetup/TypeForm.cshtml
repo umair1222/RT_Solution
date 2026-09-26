@@ -1,0 +1,41 @@
+@model DataBaseLayer.Models.LoyaltyType
+@{
+    ViewData["Title"] = Model.LoyaltyTypeId > 0 ? "Edit Loyalty Type" : "Create Loyalty Type";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+}
+
+<div class="content-header">
+    <div class="container-fluid">
+        <h1 class="m-0 text-dark">@(Model.LoyaltyTypeId > 0 ? "Edit Loyalty Type" : "Add Loyalty Type")</h1>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="card card-primary">
+            <form asp-action="UpsertType" method="post">
+                <input type="hidden" asp-for="LoyaltyTypeId" />
+                <input type="hidden" asp-for="CreatedAt" />
+                <div class="card-body">
+                    <div class="form-group">
+                        <label asp-for="TypeName" class="control-label">Type Name (e.g. Points Based, Visit Based)</label>
+                        <input asp-for="TypeName" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Description" class="control-label">Description</label>
+                        <textarea asp-for="Description" class="form-control"></textarea>
+                    </div>
+                    <div class="form-group form-check">
+                        <label class="form-check-label">
+                            <input class="form-check-input" asp-for="IsActive" /> @Html.DisplayNameFor(model => model.IsActive)
+                        </label>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a href="@Url.Action("Index")" class="btn btn-default">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>

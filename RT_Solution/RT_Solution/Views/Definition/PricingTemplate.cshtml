@@ -1,0 +1,693 @@
+@model IEnumerable<RT_Solution.Controllers.PricingTemplateViewModel>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Pricing Template";
+}
+
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+    .pricing-wrap {
+        font-family: 'Outfit', sans-serif !important;
+        background: #f8fafc;
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+    .pricing-header-card {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        border-radius: 16px;
+        color: #ffffff;
+        padding: 24px 32px;
+        box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.3);
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .pricing-title-area h2 {
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        margin: 0;
+        font-size: 1.75rem;
+    }
+
+    .pricing-title-area p {
+        color: rgba(255, 255, 255, 0.8);
+        margin: 6px 0 0;
+        font-size: 0.9rem;
+    }
+
+    .pricing-body-card {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        padding: 24px;
+    }
+
+    /* Filter Controls */
+    .filter-section {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+
+    .search-wrapper {
+        position: relative;
+        flex: 1;
+        min-width: 280px;
+    }
+
+    .search-wrapper i {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        font-size: 1rem;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 12px 16px 12px 44px;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        color: #1e293b;
+        background: #f8fafc;
+        transition: all 0.2s ease;
+        font-weight: 500;
+    }
+
+    .search-input:focus {
+        border-color: #6366f1;
+        background: #ffffff;
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        outline: none;
+    }
+
+    /* Bulk Buttons */
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 24px;
+        border-radius: 12px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        border: none;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .action-btn-primary {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+
+    .action-btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+    }
+
+    .action-btn-primary:active {
+        transform: translateY(0);
+    }
+
+    /* Grid Table */
+    .pricing-table-container {
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+    }
+
+    .pricing-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+
+    .pricing-table th {
+        background: #f1f5f9;
+        color: #475569;
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 14px 18px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .pricing-table td {
+        padding: 14px 18px;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+        color: #334155;
+        font-size: 0.9rem;
+    }
+
+    .product-row {
+        transition: background 0.15s ease;
+    }
+
+    .product-row:hover {
+        background: #f8fafc;
+    }
+
+    .product-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: #ffffff;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .sku-badge {
+        background: #e2e8f0;
+        color: #475569;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 6px;
+        letter-spacing: 0.3px;
+    }
+
+    /* Price inputs */
+    .price-input-group {
+        display: flex;
+        align-items: center;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 4px 8px;
+        max-width: 150px;
+        transition: all 0.2s ease;
+    }
+
+    .price-input-group:focus-within {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .currency-symbol {
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.85rem;
+        user-select: none;
+        margin-right: 4px;
+    }
+
+    .num-input {
+        width: 100%;
+        border: none;
+        outline: none;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #0f172a;
+        padding: 2px 0;
+        text-align: right;
+    }
+
+    .default-label {
+        font-size: 0.72rem;
+        color: #94a3b8;
+        display: block;
+        margin-top: 4px;
+        text-align: right;
+    }
+
+    /* Variant sub-tables */
+    .variant-toggle-btn {
+        background: none;
+        border: none;
+        color: #6366f1;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        transition: all 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .variant-toggle-btn:hover {
+        background: #e0e7ff;
+        color: #4f46e5;
+    }
+
+    .variants-row {
+        background: #fafbfc;
+    }
+
+    .variants-container {
+        padding: 16px 24px;
+        border-left: 4px solid #6366f1;
+    }
+
+    .variant-card-table {
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .variant-card-table th {
+        background: #f8fafc;
+        color: #64748b;
+        font-size: 0.75rem;
+        padding: 8px 16px;
+    }
+
+    .variant-card-table td {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+    }
+
+    /* Save Row button */
+    .save-row-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: none;
+        background: #e2e8f0;
+        color: #475569;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+    }
+
+    .save-row-btn:hover {
+        background: #10b981;
+        color: #ffffff;
+    }
+
+    .row-dirty {
+        border-left: 3px solid #f59e0b !important;
+    }
+
+    .row-dirty-badge {
+        display: inline-block;
+        background: #fef3c7;
+        color: #d97706;
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 4px;
+        margin-left: 6px;
+    }
+</style>
+
+<div class="pricing-wrap">
+    
+    <!-- HEADER -->
+    <div class="pricing-header-card shadow-sm">
+        <div class="pricing-title-area">
+            <h2><i class="fas fa-tags mr-2"></i> Pricing Template Setup</h2>
+            <p>Define custom Cost and Sale prices for products and variants. Transactions will automatically pull rates from this grid.</p>
+        </div>
+        <div>
+            <button class="action-btn action-btn-primary" onclick="saveAllChanges()">
+                <i class="fas fa-save"></i> Save All Changes
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN BODY -->
+    <div class="pricing-body-card">
+
+        <!-- SEARCH AND FILTERS -->
+        <div class="filter-section">
+            <div class="search-wrapper">
+                <i class="fas fa-search"></i>
+                <input type="text" id="productSearch" class="search-input" placeholder="Search by SKU, product name, or variant code..." onkeyup="filterPricingGrid()" />
+            </div>
+        </div>
+
+        <!-- PRICING GRID -->
+        <div class="pricing-table-container">
+            <table class="pricing-table">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Code</th>
+                        <th>Product / Variant</th>
+                        <th style="width: 200px; text-align: right;">Cost Price</th>
+                        <th style="width: 200px; text-align: right;">Sale Price</th>
+                        <th style="width: 100px; text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="pricingGridBody">
+                    @foreach (var item in Model)
+                    {
+                        var hue = (item.ProductId * 137.5) % 360;
+                        var initials = item.ProductName.Length >= 2 ? item.ProductName.Substring(0, 2).ToUpper() : "P";
+                        
+                        <tr class="product-row" id="prod-row-@item.ProductId" data-search-term="@item.ProductName.ToLower() @item.Sku.ToLower() @item.ProductCode.ToLower()">
+                            <td>
+                                <span class="sku-badge">@item.ProductCode</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="product-avatar mr-2" style="background: linear-gradient(135deg, hsl(@hue, 65%, 50%), hsl(@(hue + 30), 75%, 40%))">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <span class="font-weight-bold">@item.ProductName</span>
+                                        <span class="text-muted d-block small">SKU: @item.Sku</span>
+                                        @if (item.HasVariants)
+                                        {
+                                            <button class="variant-toggle-btn mt-1" onclick="toggleVariants(@item.ProductId)">
+                                                <i class="fas fa-chevron-down" id="chevron-@item.ProductId"></i> 
+                                                <span>@item.Variants.Count Variants</span>
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (!item.HasVariants)
+                                {
+                                    <div class="price-input-group ml-auto">
+                                        <span class="currency-symbol">Rs.</span>
+                                        <input type="number" class="num-input cost-input" 
+                                               data-prod-id="@item.ProductId" data-var-id=""
+                                               data-original-val="@item.TemplateCostPrice"
+                                               value="@item.TemplateCostPrice" step="0.01" min="0"
+                                               onchange="markDirty(this)" />
+                                    </div>
+                                    <small class="default-label">Default: @item.DefaultCostPrice.ToString("N2")</small>
+                                }
+                                else
+                                {
+                                    <div class="text-right text-muted small mt-2">
+                                        <em>Set on variants below</em>
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                @if (!item.HasVariants)
+                                {
+                                    <div class="price-input-group ml-auto">
+                                        <span class="currency-symbol">Rs.</span>
+                                        <input type="number" class="num-input sale-input" 
+                                               data-prod-id="@item.ProductId" data-var-id=""
+                                               data-original-val="@item.TemplateSellingPrice"
+                                               value="@item.TemplateSellingPrice" step="0.01" min="0"
+                                               onchange="markDirty(this)" />
+                                    </div>
+                                    <small class="default-label">Default: @item.DefaultSellingPrice.ToString("N2")</small>
+                                }
+                                else
+                                {
+                                    <div class="text-right text-muted small mt-2">
+                                        <em>Set on variants below</em>
+                                    </div>
+                                }
+                            </td>
+                            <td style="text-align: center;">
+                                @if (!item.HasVariants)
+                                {
+                                    <button class="save-row-btn" onclick="saveSingleRow(@item.ProductId, null)" title="Save Row">
+                                        <i class="fas fa-save"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+
+                        if (item.HasVariants)
+                        {
+                            <tr class="variants-row" id="variants-container-@item.ProductId" style="display: none;" data-search-term="@item.ProductName.ToLower()">
+                                <td colspan="5" class="p-0">
+                                    <div class="variants-container">
+                                        <table class="variant-card-table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 150px;">Variant SKU</th>
+                                                    <th>Variant Details</th>
+                                                    <th style="width: 220px; text-align: right;">Cost Price</th>
+                                                    <th style="width: 220px; text-align: right;">Sale Price</th>
+                                                    <th style="width: 100px; text-align: center;">Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var v in item.Variants)
+                                                {
+                                                    <tr class="variant-subrow" id="var-row-@v.VariantId" data-search-term="@v.VariantSku.ToLower() @(v.VariantName?.ToLower() ?? "")">
+                                                        <td>
+                                                            <span class="badge badge-secondary">@v.VariantSku</span>
+                                                        </td>
+                                                        <td>
+                                                            <span class="font-weight-bold">@(string.IsNullOrEmpty(v.VariantName) ? "Default Variant" : v.VariantName)</span>
+                                                        </td>
+                                                        <td>
+                                                            <div class="price-input-group ml-auto">
+                                                                <span class="currency-symbol">Rs.</span>
+                                                                <input type="number" class="num-input cost-input" 
+                                                                       data-prod-id="@item.ProductId" data-var-id="@v.VariantId"
+                                                                       data-original-val="@v.TemplateCostPrice"
+                                                                       value="@v.TemplateCostPrice" step="0.01" min="0"
+                                                                       onchange="markDirty(this)" />
+                                                            </div>
+                                                            <small class="default-label">Default: @v.DefaultCostPrice.ToString("N2")</small>
+                                                        </td>
+                                                        <td>
+                                                            <div class="price-input-group ml-auto">
+                                                                <span class="currency-symbol">Rs.</span>
+                                                                <input type="number" class="num-input sale-input" 
+                                                                       data-prod-id="@item.ProductId" data-var-id="@v.VariantId"
+                                                                       data-original-val="@v.TemplateSellingPrice"
+                                                                       value="@v.TemplateSellingPrice" step="0.01" min="0"
+                                                                       onchange="markDirty(this)" />
+                                                            </div>
+                                                            <small class="default-label">Default: @v.DefaultSellingPrice.ToString("N2")</small>
+                                                        </td>
+                                                        <td style="text-align: center;">
+                                                            <button class="save-row-btn" onclick="saveSingleRow(@item.ProductId, @v.VariantId)" title="Save Variant">
+                                                                <i class="fas fa-save"></i>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Toggle Variant Sub-rows
+        function toggleVariants(productId) {
+            const container = $('#variants-container-' + productId);
+            const chevron = $('#chevron-' + productId);
+            if (container.is(':visible')) {
+                container.slideUp(150);
+                chevron.removeClass('fa-chevron-up').addClass('fa-chevron-down');
+            } else {
+                container.slideDown(150);
+                chevron.removeClass('fa-chevron-down').addClass('fa-chevron-up');
+            }
+        }
+
+        // Search Filter Grid
+        function filterPricingGrid() {
+            const term = $('#productSearch').val().toLowerCase().trim();
+            if (!term) {
+                $('.product-row').show();
+                $('.variants-row').hide();
+                $('.variant-toggle-btn i').removeClass('fa-chevron-up').addClass('fa-chevron-down');
+                return;
+            }
+
+            $('.product-row').each(function() {
+                const row = $(this);
+                const prodId = row.attr('id').replace('prod-row-', '');
+                const prodSearchTerm = row.attr('data-search-term');
+                const variantsRow = $('#variants-container-' + prodId);
+                
+                let matchesProduct = prodSearchTerm.includes(term);
+                let matchesVariant = false;
+
+                if (variantsRow.length > 0) {
+                    variantsRow.find('.variant-subrow').each(function() {
+                        const subrow = $(this);
+                        const subSearch = subrow.attr('data-search-term');
+                        if (subSearch.includes(term)) {
+                            matchesVariant = true;
+                            subrow.show();
+                        } else {
+                            subrow.hide();
+                        }
+                    });
+                }
+
+                if (matchesProduct || matchesVariant) {
+                    row.show();
+                    if (matchesVariant) {
+                        variantsRow.show();
+                        $('#chevron-' + prodId).removeClass('fa-chevron-down').addClass('fa-chevron-up');
+                    } else {
+                        variantsRow.hide();
+                    }
+                } else {
+                    row.hide();
+                    variantsRow.hide();
+                }
+            });
+        }
+
+        // Highlight Modified Inputs
+        function markDirty(input) {
+            const $input = $(input);
+            const originalVal = parseFloat($input.attr('data-original-val')) || 0;
+            const currentVal = parseFloat($input.val()) || 0;
+            const group = $input.closest('.price-input-group');
+
+            if (Math.abs(originalVal - currentVal) > 0.001) {
+                group.addClass('row-dirty');
+                if ($input.closest('tr').find('.row-dirty-badge').length === 0) {
+                    $input.closest('tr').find('.font-weight-bold').first().after('<span class="row-dirty-badge"><i class="fas fa-pen mr-1"></i>Modified</span>');
+                }
+            } else {
+                group.removeClass('row-dirty');
+                // Check if other inputs in the same row are dirty
+                const row = $input.closest('tr');
+                if (row.find('.row-dirty').length === 0) {
+                    row.find('.row-dirty-badge').remove();
+                }
+            }
+        }
+
+        // Save Single Row Action
+        function saveSingleRow(productId, variantId) {
+            let row;
+            if (variantId) {
+                row = $('#var-row-' + variantId);
+            } else {
+                row = $('#prod-row-' + productId);
+            }
+
+            const costVal = parseFloat(row.find('.cost-input').val()) || 0;
+            const saleVal = parseFloat(row.find('.sale-input').val()) || 0;
+
+            const payload = [{
+                ProductId: productId,
+                VariantId: variantId,
+                CostPrice: costVal,
+                SellingPrice: saleVal
+            }];
+
+            const saveBtn = row.find('.save-row-btn');
+            saveBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+
+            $.ajax({
+                url: '@Url.Action("UpdatePricing", "Definition")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                success: function(res) {
+                    saveBtn.prop('disabled', false).html('<i class="fas fa-save"></i>');
+                    if (res.success) {
+                        toastr.success(res.message || 'Row saved successfully!');
+                        // Update original values
+                        row.find('.cost-input').attr('data-original-val', costVal).closest('.price-input-group').removeClass('row-dirty');
+                        row.find('.sale-input').attr('data-original-val', saleVal).closest('.price-input-group').removeClass('row-dirty');
+                        row.find('.row-dirty-badge').remove();
+                    } else {
+                        toastr.error(res.message || 'Failed to save row.');
+                    }
+                },
+                error: function() {
+                    saveBtn.prop('disabled', false).html('<i class="fas fa-save"></i>');
+                    toastr.error('A server connection error occurred.');
+                }
+            });
+        }
+
+        // Save All Changes Action
+        function saveAllChanges() {
+            const updates = [];
+            
+            $('.cost-input, .sale-input').each(function() {
+                const $input = $(this);
+                const originalVal = parseFloat($input.attr('data-original-val')) || 0;
+                const currentVal = parseFloat($input.val()) || 0;
+
+                if (Math.abs(originalVal - currentVal) > 0.001) {
+                    const prodId = parseInt($input.attr('data-prod-id'));
+                    const varIdAttr = $input.attr('data-var-id');
+                    const varId = varIdAttr ? parseInt(varIdAttr) : null;
+                    
+                    // Avoid duplicating product/variant mapping in array
+                    let existingUpdate = updates.find(u => u.ProductId === prodId && u.VariantId === varId);
+                    if (!existingUpdate) {
+                        const tr = $input.closest('tr');
+                        const cost = parseFloat(tr.find('.cost-input').val()) || 0;
+                        const sale = parseFloat(tr.find('.sale-input').val()) || 0;
+                        updates.push({
+                            ProductId: prodId,
+                            VariantId: varId,
+                            CostPrice: cost,
+                            SellingPrice: sale
+                        });
+                    }
+                }
+            });
+
+            if (updates.length === 0) {
+                swal("No Changes", "No pricing values have been modified.", "info");
+                return;
+            }
+
+            swal({
+                title: "Save All Changes?",
+                text: `You have modified ${updates.length} pricing rows. Do you want to apply these updates?`,
+                icon: "info",
+                buttons: true
+            }).then((willSave) => {
+                if (willSave) {
+                    $.ajax({
+                        url: '@Url.Action("UpdatePricing", "Definition")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(updates),
+                        success: function(res) {
+                            if (res.success) {
+                                swal("Success", res.message || "All pricing template updates saved!", "success")
+                                .then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                swal("Error", res.message || "Failed to update pricing template.", "error");
+                            }
+                        },
+                        error: function() {
+                            swal("Error", "Could not connect to the server.", "error");
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

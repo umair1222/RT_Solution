@@ -1,0 +1,200 @@
+@model DataBaseLayer.Models.User
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = Model.UserId > 0 ? "Edit System User" : "Add New User";
+    var roles = ViewBag.Roles as IEnumerable<DataBaseLayer.Models.Role> ?? new List<DataBaseLayer.Models.Role>();
+}
+
+<div class="container-fluid">
+    <form asp-action="UpsertUser" asp-controller="RoleApi" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="UserId" />
+        <input type="hidden" asp-for="CreatedAt" />
+
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="m-0 text-dark"><i class="fas fa-user-shield mr-2"></i> @ViewData["Title"]</h2>
+                    <p class="text-muted">Control system access by managing user credentials and roles.</p>
+                </div>
+                <div>
+                    <a asp-action="Users" asp-controller="RoleApi" class="btn btn-secondary shadow-sm mr-2">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to List
+                    </a>
+                    <button type="submit" class="btn btn-primary shadow-sm px-4">
+                        <i class="fas fa-save mr-1"></i> Save User
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Authentication Details -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-primary"><i class="fas fa-key mr-2"></i> Account Security</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Username <span class="text-danger">*</span></label>
+                                <input asp-for="Username" class="form-control" placeholder="e.g. jdoe" required />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" asp-for="PasswordHash" class="form-control" placeholder="••••••••" required />
+                                    <div class="input-group-append">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="togglePassword()"><i class="fas fa-eye" id="pwIcon"></i></button>
+                                    </div>
+                                </div>
+                                <small class="text-muted">Password is stored securely (Hashed/Salted).</small>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12 form-group mb-0">
+                                <label class="font-weight-bold">Email Address</label>
+                                <input type="email" asp-for="Email" class="form-control" placeholder="user@company.com" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Access Level -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-warning"><i class="fas fa-user-tag mr-2"></i> Role Assignment</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">System Role <span class="text-danger">*</span></label>
+                            <select asp-for="RoleId" class="form-control select2" required>
+                                <option value="">-- Assign a Role --</option>
+                                @foreach (var role in roles)
+                                {
+                                    <option value="@role.RoleId">@role.RoleName</option>
+                                }
+                            </select>
+                            <p class="small text-muted mt-2 mb-0">Roles determine which menus and actions this user can access.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profile Details -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-info"><i class="fas fa-address-card mr-2"></i> Profile Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">First Name</label>
+                                <input asp-for="FirstName" class="form-control" placeholder="John" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Last Name</label>
+                                <input asp-for="LastName" class="form-control" placeholder="Doe" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group mb-0">
+                                <label class="font-weight-bold">Phone Number</label>
+                                <input asp-for="PhoneNumber" class="form-control" placeholder="+1..." />
+                            </div>
+                            <div class="col-md-6 form-group mb-0">
+                                <label class="font-weight-bold">Department</label>
+                                <input asp-for="Department" class="form-control" placeholder="IT, Sales, etc." />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <!-- Profile Image -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-info"><i class="fas fa-image mr-2"></i> Profile Picture</h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            @if (!string.IsNullOrEmpty(Model.ProfileImage))
+                            {
+                                <img src="~/uploads/profiles/@Model.ProfileImage" id="imgPreview" class="img-thumbnail rounded-circle" style="width: 150px; height: 150px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <img src="~/admin/dist/img/avatar5.png" id="imgPreview" class="img-thumbnail rounded-circle" style="width: 150px; height: 150px; object-fit: cover;" />
+                            }
+                        </div>
+                        <div class="custom-file text-left">
+                            <input type="file" name="profileImageFile" class="custom-file-input" id="profileImageFile" accept="image/*" onchange="previewImage(this)">
+                            <label class="custom-file-label" for="profileImageFile">Choose file</label>
+                        </div>
+                        <input type="hidden" asp-for="ProfileImage" />
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-secondary"><i class="fas fa-toggle-on mr-2"></i> Status</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="custom-control custom-switch custom-switch-lg custom-switch-success">
+                            <input type="checkbox" class="custom-control-input" asp-for="IsActive">
+                            <label class="custom-control-label font-weight-bold" for="IsActive">Account Enabled</label>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0">Disabled users cannot log into the system.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .custom-switch-lg .custom-control-label::before {
+        height: 1.5rem;
+        width: 2.5rem;
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-label::after {
+        width: calc(1.5rem - 4px);
+        height: calc(1.5rem - 4px);
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-input:checked ~ .custom-control-label::after {
+        transform: translateX(1rem);
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function togglePassword() {
+            var x = document.getElementById("PasswordHash");
+            var icon = document.getElementById("pwIcon");
+            if (x.type === "password") {
+                x.type = "text";
+                icon.className = "fas fa-eye-slash";
+            } else {
+                x.type = "password";
+                icon.className = "fas fa-eye";
+            }
+        }
+
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    $('#imgPreview').attr('src', e.target.result);
+                }
+                reader.readAsDataURL(input.files[0]);
+                $(input).next('.custom-file-label').html(input.files[0].name);
+            }
+        }
+        
+        $(document).ready(function() {
+            $('.select2').select2();
+        });
+    </script>
+}

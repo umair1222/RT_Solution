@@ -1,0 +1,212 @@
+@model IEnumerable<DataBaseLayer.Models.SystemSetting>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Global System Settings";
+    var canAdd = (bool)(ViewData["CanAdd"] ?? false);
+    var canEdit = (bool)(ViewData["CanEdit"] ?? false);
+    var canDelete = (bool)(ViewData["CanDelete"] ?? false);
+}
+
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="font-weight-bold text-dark"><i class="fas fa-cogs mr-2 text-primary"></i> System Configuration</h2>
+            <p class="text-muted">Manage global application behaviors and automated features.</p>
+        </div>
+    </div>
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title m-0">System Settings List</h3>
+        <div class="card-tools d-flex">
+            <button type="button" id="btnResetDatabase" class="btn btn-danger btn-sm mr-2 shadow-sm">
+                <i class="fas fa-trash-alt mr-1"></i> Format Database
+            </button>
+            <a href="@Url.Action("Setup", "Account")" class="btn btn-info btn-sm mr-2 shadow-sm">
+                <i class="fas fa-sliders-h mr-1"></i> Account Setup
+            </a>
+            @if (canAdd)
+            {
+                <a asp-action="SystemSettingForm" asp-controller="Definition" class="btn btn-primary btn-sm shadow-sm">
+                    <i class="fas fa-plus mr-1"></i> Add New Setting
+                </a>
+            }
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="card-title m-0 font-weight-bold text-dark">Feature Toggles</h5>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        @foreach (var setting in Model)
+                        {
+                            var isToggle = setting.SettingValue.ToLower() == "true" || setting.SettingValue.ToLower() == "false";
+                            
+                            <li class="list-group-item py-4">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="pr-4">
+                                        <h6 class="font-weight-bold mb-1">
+                                            @setting.SettingKey
+                                        </h6>
+                                        <p class="text-muted small mb-0">@setting.Description</p>
+                                    </div>
+                                    <div>
+                                        @if (isToggle)
+                                        {
+                                            var isChecked = setting.SettingValue.ToLower() == "true";
+                                            <div class="custom-control custom-switch custom-switch-lg custom-switch-success">
+                                                <input type="checkbox" class="custom-control-input setting-toggle" 
+                                                       id="toggle-@setting.SettingId" 
+                                                       data-key="@setting.SettingKey" 
+                                                       @(isChecked ? "checked" : "")>
+                                                <label class="custom-control-label" for="toggle-@setting.SettingId"></label>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="input-group input-group-sm" style="width: 200px;">
+                                                <input type="text" class="form-control setting-input" 
+                                                       data-key="@setting.SettingKey" 
+                                                       value="@setting.SettingValue">
+                                                <div class="input-group-append">
+                                                    <button class="btn btn-primary btn-save-input" type="button">
+                                                        <i class="fas fa-save"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <div class="card-footer bg-light text-center py-3">
+                    <small class="text-muted"><i class="fas fa-info-circle mr-1"></i> Changes are applied instantly to all modules.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .custom-switch-lg .custom-control-label::before {
+        height: 1.75rem;
+        width: 3rem;
+        border-radius: 1rem;
+        cursor: pointer;
+    }
+    .custom-switch-lg .custom-control-label::after {
+        width: calc(1.75rem - 4px);
+        height: calc(1.75rem - 4px);
+        border-radius: 1rem;
+        cursor: pointer;
+    }
+    .custom-switch-lg .custom-control-input:checked ~ .custom-control-label::after {
+        transform: translateX(1.25rem);
+    }
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+        transition: background-color 0.2s ease;
+    }
+    .card {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function() {
+            // Handle Toggle Switches
+            $('.setting-toggle').on('change', function() {
+                const key = $(this).data('key');
+                const val = $(this).is(':checked') ? "true" : "false";
+                updateSetting(key, val);
+            });
+
+            // Handle Text Inputs
+            $('.btn-save-input').on('click', function() {
+                const input = $(this).closest('.input-group').find('.setting-input');
+                const key = input.data('key');
+                const val = input.val();
+                updateSetting(key, val);
+            });
+
+            // Handle Database Formatting / Reset
+            $('#btnResetDatabase').on('click', function() {
+                Swal.fire({
+                    title: 'Are you absolutely sure?',
+                    text: "This will format/truncate all transactions, sales, stock, and setup data (products, suppliers, customers, employees, locations) to start clean. Core accounts and system configurations will remain. This action CANNOT be undone!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Yes, format database!',
+                    cancelButtonText: 'Cancel'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        Swal.fire({
+                            title: 'Formatting System...',
+                            text: 'Please wait while we reset the database tables.',
+                            allowOutsideClick: false,
+                            didOpen: () => {
+                                Swal.showLoading();
+                            }
+                        });
+
+                        $.ajax({
+                            url: '@Url.Action("ResetDatabase", "Definition")',
+                            type: 'POST',
+                            success: function(res) {
+                                if (res.success) {
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: 'Success!',
+                                        text: res.message,
+                                        confirmButtonText: 'OK'
+                                    }).then(() => {
+                                        window.location.reload();
+                                    });
+                                } else {
+                                    Swal.fire('Error', res.message || 'Failed to format database.', 'error');
+                                }
+                            },
+                            error: function(xhr) {
+                                Swal.fire('Error', 'A critical server error occurred: ' + (xhr.responseText || 'unknown error'), 'error');
+                            }
+                        });
+                    }
+                });
+            });
+
+            function updateSetting(key, val) {
+                $.ajax({
+                    url: '@Url.Action("UpdateSetting", "Definition")',
+                    type: 'POST',
+                    data: { key: key, value: val },
+                    success: function(res) {
+                        if (res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Updated!',
+                                text: `Setting '${key}' has been updated.`,
+                                timer: 1500,
+                                showConfirmButton: false,
+                                toast: true,
+                                position: 'top-end'
+                            });
+                        } else {
+                            Swal.fire('Error', res.message || 'Failed to update setting.', 'error');
+                        }
+                    },
+                    error: function() {
+                        Swal.fire('Error', 'A critical error occurred.', 'error');
+                    }
+                });
+            }
+        });
+    </script>
+}

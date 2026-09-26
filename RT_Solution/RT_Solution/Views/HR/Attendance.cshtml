@@ -1,0 +1,115 @@
+@model IEnumerable<DataBaseLayer.Models.Attendance>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Daily Attendance";
+    var employees = ViewBag.Employees as IEnumerable<DataBaseLayer.Models.Employee>;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<style>
+    .att-card { border: none; border-radius: 15px; }
+    .status-btn { width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; border: 2px solid transparent; }
+    .status-btn.present { color: #10b981; background: #d1fae5; }
+    .status-btn.absent { color: #ef4444; background: #fee2e2; }
+    .status-btn.late { color: #f59e0b; background: #fef3c7; }
+    .status-btn.active { border-color: currentColor; box-shadow: 0 0 10px rgba(0,0,0,0.1); transform: scale(1.1); }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="font-weight-bold text-gray-800 mb-1">Attendance Sheet</h2>
+            <p class="text-muted small mb-0">Marking attendance for <strong>@today.ToString("dd MMM yyyy")</strong></p>
+        </div>
+        <button onclick="saveAttendance()" class="btn btn-success rounded-pill px-4 shadow">
+            <i class="fas fa-check-double mr-2"></i> Submit Attendance
+        </button>
+    </div>
+
+    <div class="card att-card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr class="text-gray-500 small text-uppercase font-weight-bold">
+                            <th class="border-0 pl-4">Employee</th>
+                            <th class="border-0">Dept</th>
+                            <th class="border-0 text-center">Status</th>
+                            <th class="border-0">Clock In</th>
+                            <th class="border-0">Clock Out</th>
+                            <th class="border-0">Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var emp in employees)
+                        {
+                            var att = Model.FirstOrDefault(a => a.EmployeeId == emp.EmployeeId);
+                            var status = att?.Status ?? "Present";
+                            <tr class="att-row" data-emp-id="@emp.EmployeeId">
+                                <td class="pl-4">
+                                    <div class="font-weight-bold text-gray-800">@emp.FirstName @emp.LastName</div>
+                                    <div class="small text-muted">@emp.EmployeeCode</div>
+                                </td>
+                                <td><span class="badge badge-light border">@emp.Department</span></td>
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <div class="status-btn present @(status == "Present" ? "active" : "")" onclick="setStatus(this, 'Present')" title="Present"><i class="fas fa-check"></i></div>
+                                        <div class="status-btn absent @(status == "Absent" ? "active" : "")" onclick="setStatus(this, 'Absent')" title="Absent"><i class="fas fa-times"></i></div>
+                                        <div class="status-btn late @(status == "Late" ? "active" : "")" onclick="setStatus(this, 'Late')" title="Late"><i class="fas fa-clock"></i></div>
+                                    </div>
+                                    <input type="hidden" class="status-input" value="@status" />
+                                </td>
+                                <td><input type="time" class="form-control form-control-sm border-0 bg-light rounded-pill px-3 check-in" value="@(att?.CheckInTime?.ToString("HH:mm") ?? "09:00")" /></td>
+                                <td><input type="time" class="form-control form-control-sm border-0 bg-light rounded-pill px-3 check-out" value="@(att?.CheckOutTime?.ToString("HH:mm") ?? "18:00")" /></td>
+                                <td><input type="text" class="form-control form-control-sm border-0 bg-light rounded-pill px-3 notes" value="@att?.Notes" placeholder="Remarks..." /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function setStatus(btn, status) {
+            $(btn).siblings().removeClass('active');
+            $(btn).addClass('active');
+            $(btn).closest('td').find('.status-input').val(status);
+        }
+
+        function saveAttendance() {
+            var records = [];
+            var todayStr = '@today.ToString("yyyy-MM-dd")';
+            
+            $('.att-row').each(function() {
+                var empId = $(this).data('emp-id');
+                var status = $(this).find('.status-input').val();
+                var cin = $(this).find('.check-in').val();
+                var cout = $(this).find('.check-out').val();
+                var notes = $(this).find('.notes').val();
+
+                records.push({
+                    EmployeeId: empId,
+                    AttendanceDate: todayStr,
+                    Status: status,
+                    CheckInTime: todayStr + 'T' + cin,
+                    CheckOutTime: todayStr + 'T' + cout,
+                    Notes: notes
+                });
+            });
+
+            $.ajax({
+                url: '@Url.Action("MarkAttendance")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(records),
+                success: function(r) {
+                    if (r.success) swal("Saved", "Attendance has been updated.", "success");
+                    else swal("Error", "Failed to save attendance.", "error");
+                }
+            });
+        }
+    </script>
+}

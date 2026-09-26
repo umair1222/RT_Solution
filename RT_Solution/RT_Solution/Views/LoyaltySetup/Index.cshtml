@@ -1,0 +1,160 @@
+@{
+    ViewData["Title"] = "Loyalty Setup";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    var types = ViewBag.Types as IEnumerable<DataBaseLayer.Models.LoyaltyType>;
+    var programs = ViewBag.Programs as IEnumerable<DataBaseLayer.Models.LoyaltyProgram>;
+}
+
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-6">
+                <h1 class="m-0 text-dark"><i class="fas fa-gift mr-2"></i>Loyalty Setup</h1>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Loyalty Types -->
+            <div class="col-md-5">
+                <div class="card card-outline card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Loyalty Types</h3>
+                        <div class="card-tools">
+                            <a href="@Url.Action("TypeForm")" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus mr-1"></i> Add Type
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body p-0 table-responsive">
+                        <table class="table table-hover table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Type Name</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (types != null && types.Any())
+                                {
+                                    foreach (var item in types)
+                                    {
+                                        <tr>
+                                            <td>@item.TypeName</td>
+                                            <td>
+                                                @if (item.IsActive) { <span class="badge badge-success">Active</span> }
+                                                else { <span class="badge badge-danger">Inactive</span> }
+                                            </td>
+                                            <td>
+                                                <a href="@Url.Action("TypeForm", new { id = item.LoyaltyTypeId })" class="btn btn-xs btn-info"><i class="fas fa-edit"></i></a>
+                                                <button type="button" class="btn btn-xs btn-danger" onclick="deleteType(@item.LoyaltyTypeId)"><i class="fas fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="3" class="text-center text-muted">No types configured.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loyalty Programs (Rewards) -->
+            <div class="col-md-7">
+                <div class="card card-outline card-success">
+                    <div class="card-header">
+                        <h3 class="card-title">Reward Programs</h3>
+                        <div class="card-tools">
+                            <a href="@Url.Action("ProgramForm")" class="btn btn-sm btn-success">
+                                <i class="fas fa-plus mr-1"></i> Add Reward
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body p-0 table-responsive">
+                        <table class="table table-hover table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Program / Tier</th>
+                                    <th>Type</th>
+                                    <th>Customer Group</th>
+                                    <th>Validity</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (programs != null && programs.Any())
+                                {
+                                    foreach (var item in programs)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@item.ProgramName</strong><br/>
+                                                <small class="text-muted">Tier: @item.Tier</small>
+                                            </td>
+                                            <td>@(item.LoyaltyType?.TypeName ?? "-")</td>
+                                            <td>
+                                                @if (item.CustomerGroup != null)
+                                                {
+                                                    <span class="badge badge-info">@item.CustomerGroup.GroupName</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted"><em>All Groups</em></span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <small>
+                                                    Start: @(item.StartDate?.ToString("dd/MM/yyyy") ?? "-") <br/>
+                                                    End: @(item.EndDate?.ToString("dd/MM/yyyy") ?? "-")
+                                                </small>
+                                            </td>
+                                            <td>
+                                                @if (item.IsActive) { <span class="badge badge-success">Active</span> }
+                                                else { <span class="badge badge-danger">Inactive</span> }
+                                            </td>
+                                            <td>
+                                                <a href="@Url.Action("ProgramForm", new { id = item.ProgramId })" class="btn btn-xs btn-info"><i class="fas fa-edit"></i></a>
+                                                <button type="button" class="btn btn-xs btn-danger" onclick="deleteProgram(@item.ProgramId)"><i class="fas fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="6" class="text-center text-muted">No reward programs configured.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    function deleteType(id) {
+        if(confirm('Are you sure you want to delete this Loyalty Type?')) {
+            $.post('@Url.Action("DeleteType")', { id: id }, function(res) {
+                if(res.success) location.reload();
+            });
+        }
+    }
+    function deleteProgram(id) {
+        if(confirm('Are you sure you want to delete this Reward Program?')) {
+            $.post('@Url.Action("DeleteProgram")', { id: id }, function(res) {
+                if(res.success) location.reload();
+            });
+        }
+    }
+</script>
+}

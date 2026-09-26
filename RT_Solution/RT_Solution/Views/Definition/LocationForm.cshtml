@@ -1,0 +1,166 @@
+@model DataBaseLayer.Models.Location
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = Model.LocationId > 0 ? "Edit Location" : "New Location";
+    var managers = ViewBag.Managers as IEnumerable<DataBaseLayer.Models.Employee> ?? new List<DataBaseLayer.Models.Employee>();
+    var parentLocations = ViewBag.ParentLocations as IEnumerable<DataBaseLayer.Models.Location> ?? new List<DataBaseLayer.Models.Location>();
+}
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">@ViewData["Title"]</h1>
+        <a asp-action="LocationList" asp-controller="Definition" class="btn btn-secondary btn-sm shadow-sm">
+            <i class="fas fa-arrow-left fa-sm mr-1"></i> Back to List
+        </a>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Location Details</h6>
+        </div>
+        <div class="card-body">
+            <form asp-action="UpsertLocation" asp-controller="Definition" method="post">
+                <input type="hidden" asp-for="LocationId" />
+                <input type="hidden" asp-for="CreatedAt" />
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Location Code <span class="text-danger">*</span></label>
+                            @{
+                                var isAuto = (ViewBag.AutoGenerateCodes as string) == "true";
+                                var codeVal = string.IsNullOrEmpty(Model.LocationCode) ? (isAuto ? "AUTO-GENERATED" : "") : Model.LocationCode;
+                            }
+                            <input asp-for="LocationCode" class="form-control @(isAuto ? "bg-light" : "")" value="@codeVal" readonly="@isAuto" placeholder="e.g. L-001" required />
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Location Name <span class="text-danger">*</span></label>
+                            <input asp-for="LocationName" class="form-control" placeholder="e.g. Main Warehouse" required />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Location Type <span class="text-danger">*</span></label>
+                            <select asp-for="LocationType" class="form-control" required>
+                                <option value="">-- Select Type --</option>
+                                <option value="Warehouse">Warehouse</option>
+                                <option value="Store">Store</option>
+                                <option value="Virtual">Virtual / Transit</option>
+                                <option value="R&D">Research & Development</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Parent Location</label>
+                            <select asp-for="ParentLocationId" class="form-control select2">
+                                <option value="">-- None (Top Level) --</option>
+                                @foreach (var loc in parentLocations.Where(l => l.LocationId != Model.LocationId))
+                                {
+                                    <option value="@loc.LocationId">@loc.LocationName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Manager</label>
+                            <select asp-for="ManagerId" class="form-control select2">
+                                <option value="">-- Assign Manager --</option>
+                                @foreach (var mgr in managers)
+                                {
+                                    <option value="@mgr.EmployeeId">@mgr.EmployeeCode - @mgr.FirstName @mgr.LastName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <h6 class="text-primary font-weight-bold border-bottom pb-2 mb-3">Address & Contact</h6>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Address <span class="text-danger">*</span></label>
+                            <input asp-for="Address" class="form-control" placeholder="Street Address" required />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="font-weight-bold">City</label>
+                            <input asp-for="City" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="font-weight-bold">State</label>
+                            <input asp-for="State" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Postal Code</label>
+                            <input asp-for="PostalCode" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Country</label>
+                            <input asp-for="Country" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Phone Number</label>
+                            <input asp-for="PhoneNumber" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Email</label>
+                            <input asp-for="Email" class="form-control" type="email" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-12 text-right">
+                        <div class="custom-control custom-switch d-inline-block mr-4">
+                            <input type="checkbox" class="custom-control-input" asp-for="IsActive" id="activeSwitch">
+                            <label class="custom-control-label" for="activeSwitch">Active Status</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary px-5 shadow-sm">
+                            <i class="fas fa-save mr-1"></i> Save Location
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({
+                templateSelection: function (data, container) {
+                    // This function determines what is shown in the select box after an item is selected.
+                    // If the text contains ' - ', we only return the part after the hyphen (the name).
+                    if (data.text && data.text.includes(' - ')) {
+                        return data.text.split(' - ')[1];
+                    }
+                    return data.text;
+                }
+            });
+        });
+    </script>
+}

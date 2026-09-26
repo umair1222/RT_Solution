@@ -1,0 +1,347 @@
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Record Production Run";
+    var locations = ViewBag.Locations as IEnumerable<DataBaseLayer.Models.Location> ?? new List<DataBaseLayer.Models.Location>();
+    var finishedGoods = ViewBag.FinishedGoods as IEnumerable<DataBaseLayer.Models.Product> ?? new List<DataBaseLayer.Models.Product>();
+}
+
+<style>
+    .form-card {
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    }
+    .recipe-card {
+        border-radius: 16px;
+        border: none;
+        background-color: #f8fafc;
+        box-shadow: inset 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .badge-uom {
+        font-size: 0.8rem;
+        padding: 5px 10px;
+        border-radius: 50px;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800 font-weight-bold"><i class="fas fa-tools mr-2 text-primary"></i> Record Production Run</h1>
+            <p class="text-muted mb-0">Select a finished good product, check raw material availability, and log the production run.</p>
+        </div>
+        <a href="@Url.Action("ProductionList", "Inventory")" class="btn btn-secondary px-4 py-2" style="border-radius:12px; font-weight:600;">
+            <i class="fas fa-arrow-left mr-2"></i> Back to Logs
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Form Column -->
+        <div class="col-lg-6">
+            <div class="card form-card shadow mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title m-0 font-weight-bold text-primary"><i class="fas fa-cogs mr-2"></i> Production Run Details</h5>
+                </div>
+                <div class="card-body">
+                    <form id="productionForm" method="post">
+                        <!-- Location Selection -->
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Production Location <span class="text-danger">*</span></label>
+                            <select id="ddlLocation" name="LocationId" class="form-control select2" required onchange="loadRecipe()">
+                                <option value="">-- Select Location --</option>
+                                @foreach (var loc in locations)
+                                {
+                                    <option value="@loc.LocationId">@loc.LocationName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Finished Good Selection -->
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Finished Good / Production Item <span class="text-danger">*</span></label>
+                            <select id="ddlProduct" name="ProductId" class="form-control select2" required onchange="onProductChange()">
+                                <option value="">-- Select Product --</option>
+                                @foreach (var prod in finishedGoods)
+                                {
+                                    <!option value="@prod.ProductId" data-batches="@(prod.TrackBatches ? "true" : "false")">@prod.ProductName (@prod.ProductCode)</!option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Quantity to Produce -->
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Quantity to Produce <span class="text-danger">*</span></label>
+                            <input type="number" id="txtQuantity" name="Quantity" class="form-control form-control-lg" min="0.0001" step="0.0001" value="1.0000" required oninput="calculateRecipeRequirements()" />
+                        </div>
+
+                        <!-- Batch Settings (Conditionally displayed) -->
+                        <div id="batchSettings" class="card border p-3 mb-3 bg-light" style="display:none; border-radius:12px;">
+                            <h6 class="font-weight-bold text-info"><i class="fas fa-barcode mr-2"></i> Batch Tracking Settings</h6>
+                            <hr class="my-2" />
+                            <div class="row">
+                                <div class="col-md-6 form-group">
+                                    <label class="font-weight-bold small">Batch Number <span class="text-danger">*</span></label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" id="txtBatchNumber" name="BatchNumber" class="form-control form-control-sm font-weight-bold text-primary" placeholder="Auto-generating..." />
+                                        <div class="input-group-append">
+                                            <button type="button" class="btn btn-outline-info btn-sm" onclick="fetchNextBatchNumber()" title="Regenerate Batch Number">
+                                                <i class="fas fa-sync-alt"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Auto-generated. You may edit if needed.</small>
+                                </div>
+                                <div class="col-md-6 form-group">
+                                    <label class="font-weight-bold small">Expiry Date</label>
+                                    <input type="date" id="txtExpiryDate" name="ExpiryDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="form-group mb-4">
+                            <label class="font-weight-bold">Notes / Comments</label>
+                            <textarea id="txtNotes" name="Notes" class="form-control" rows="3" placeholder="Describe the production batch..."></textarea>
+                        </div>
+
+                        <div id="validationAlert" class="alert alert-danger mb-3" style="display:none;">
+                            <i class="fas fa-exclamation-triangle mr-2"></i> <strong id="alertMessage">Insufficient stock of raw materials!</strong>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" id="btnSubmit" class="btn btn-success btn-lg btn-block shadow-sm">
+                            <i class="fas fa-hammer mr-2"></i> Process Production Run
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recipe/BOM Column -->
+        <div class="col-lg-6">
+            <div class="card recipe-card shadow mb-4 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title m-0 font-weight-bold text-danger"><i class="fas fa-list mr-2"></i> Recipe Ingredients Required</h5>
+                </div>
+                <div class="card-body">
+                    <div id="recipePlaceholder" class="text-center py-5 text-muted">
+                        <i class="fas fa-receipt fa-3x mb-3 text-secondary"></i>
+                        <p>Select a location and finished good to view its recipe ingredients and stock availability.</p>
+                    </div>
+
+                    <div id="recipeContainer" style="display:none;">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="recipeTable">
+                                <thead class="small text-uppercase font-weight-bold text-gray-700">
+                                    <tr>
+                                        <th>Component Name</th>
+                                        <th class="text-right">Needed / Unit</th>
+                                        <th class="text-right">Total Needed</th>
+                                        <th class="text-right">Available Stock</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recipeBody">
+                                    <!-- Dynamic rows loaded via AJAX -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var recipeData = [];
+        var hasStockErrors = false;
+
+        $(document).ready(function () {
+            // Set default date for expiry to 30 days from now
+            var expiry = new Date();
+            expiry.setDate(expiry.getDate() + 30);
+            var dd = String(expiry.getDate()).padStart(2, '0');
+            var mm = String(expiry.getMonth() + 1).padStart(2, '0');
+            var yyyy = expiry.getFullYear();
+            $('#txtExpiryDate').val(yyyy + '-' + mm + '-' + dd);
+
+            // Handle Form Submit
+            $('#productionForm').submit(function (e) {
+                e.preventDefault();
+
+                if (hasStockErrors) {
+                    swal("Validation Error", "Cannot process production run due to insufficient stock of component materials.", "error");
+                    return;
+                }
+
+                var isBatchTracked = $('#ddlProduct option:selected').data('batches') === true;
+                if (isBatchTracked && !$('#txtBatchNumber').val()) {
+                    swal("Validation Error", "Batch Number is required for this product.", "error");
+                    return;
+                }
+
+                swal({
+                    title: "Confirm Production Run",
+                    text: "This will consume raw materials and add the output product quantity. Are you sure?",
+                    icon: "warning",
+                    buttons: true,
+                    dangerMode: false,
+                })
+                .then((willProduce) => {
+                    if (willProduce) {
+                        $('#btnSubmit').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-2"></i> Processing...');
+
+                        var payload = {
+                            LocationId: parseInt($('#ddlLocation').val()),
+                            ProductId: parseInt($('#ddlProduct').val()),
+                            Quantity: parseFloat($('#txtQuantity').val()),
+                            BatchNumber: $('#txtBatchNumber').val(),
+                            ExpiryDate: $('#txtExpiryDate').val(),
+                            Notes: $('#txtNotes').val()
+                        };
+
+                        $.ajax({
+                            url: '@Url.Action("ProcessProduction", "Inventory")',
+                            type: 'POST',
+                            contentType: 'application/json',
+                            data: JSON.stringify(payload),
+                            success: function (res) {
+                                if (res.success) {
+                                    swal("Success", res.message, "success").then(() => {
+                                        window.location.href = '@Url.Action("ProductionList", "Inventory")';
+                                    });
+                                } else {
+                                    swal("Error", res.message, "error");
+                                    $('#btnSubmit').prop('disabled', false).html('<i class="fas fa-hammer mr-2"></i> Process Production Run');
+                                }
+                            },
+                            error: function () {
+                                swal("Error", "An unexpected error occurred while processing the request.", "error");
+                                $('#btnSubmit').prop('disabled', false).html('<i class="fas fa-hammer mr-2"></i> Process Production Run');
+                            }
+                        });
+                    }
+                });
+            });
+        });
+
+        function onProductChange() {
+            var selectedOpt = $('#ddlProduct option:selected');
+            var isBatchTracked = selectedOpt.data('batches') === true;
+
+            if (isBatchTracked) {
+                $('#batchSettings').slideDown();
+                $('#txtBatchNumber').prop('required', true);
+                fetchNextBatchNumber();
+            } else {
+                $('#batchSettings').slideUp();
+                $('#txtBatchNumber').prop('required', false).val('');
+            }
+
+            loadRecipe();
+        }
+
+        function fetchNextBatchNumber() {
+            var productId = $('#ddlProduct').val();
+            if (!productId) return;
+
+            $('#txtBatchNumber').val('').attr('placeholder', 'Generating...');
+
+            $.ajax({
+                url: '@Url.Action("GetNextBatchNumber", "Inventory")',
+                type: 'GET',
+                data: { productId: productId },
+                success: function (res) {
+                    if (res.success) {
+                        $('#txtBatchNumber').val(res.batchNumber).attr('placeholder', '');
+                    } else {
+                        $('#txtBatchNumber').attr('placeholder', 'Enter batch number manually');
+                    }
+                },
+                error: function () {
+                    $('#txtBatchNumber').attr('placeholder', 'Enter batch number manually');
+                }
+            });
+        }
+
+        function loadRecipe() {
+            var productId = $('#ddlProduct').val();
+            var locationId = $('#ddlLocation').val();
+
+            if (!productId || !locationId) {
+                $('#recipePlaceholder').show();
+                $('#recipeContainer').hide();
+                recipeData = [];
+                return;
+            }
+
+            $('#recipePlaceholder').html('<div class="py-5"><i class="fas fa-spinner fa-spin fa-3x text-primary mb-3"></i><p>Loading recipe details...</p></div>').show();
+            $('#recipeContainer').hide();
+
+            $.ajax({
+                url: '@Url.Action("GetProductRecipe", "Inventory")',
+                type: 'GET',
+                data: { productId: productId, locationId: locationId },
+                success: function (data) {
+                    recipeData = data;
+                    if (recipeData && recipeData.length > 0) {
+                        $('#recipePlaceholder').hide();
+                        $('#recipeContainer').show();
+                        calculateRecipeRequirements();
+                    } else {
+                        $('#recipePlaceholder').html('<div class="py-5"><i class="fas fa-times-circle fa-3x text-danger mb-3"></i><p><strong>This product does not have a recipe defined!</strong><br/>Please define a Bill of Materials in the Product Form first.</p></div>').show();
+                        $('#recipeContainer').hide();
+                        recipeData = [];
+                        hasStockErrors = true;
+                        $('#btnSubmit').prop('disabled', true);
+                    }
+                },
+                error: function () {
+                    $('#recipePlaceholder').html('<div class="py-5 text-danger"><i class="fas fa-exclamation-triangle fa-3x mb-3"></i><p>Error loading recipe details.</p></div>').show();
+                }
+            });
+        }
+
+        function calculateRecipeRequirements() {
+            if (!recipeData || recipeData.length === 0) return;
+
+            var qtyToProduce = parseFloat($('#txtQuantity').val()) || 0;
+            var html = '';
+            hasStockErrors = false;
+
+            recipeData.forEach(function (item) {
+                var totalNeeded = item.quantityNeededPerUnit * qtyToProduce;
+                var availableStock = item.availableQuantity;
+                
+                var isShort = totalNeeded > availableStock;
+                var rowClass = isShort ? 'table-danger text-danger font-weight-bold' : '';
+                var stockClass = isShort ? 'text-danger font-weight-bold' : 'text-success font-weight-bold';
+
+                if (isShort) hasStockErrors = true;
+
+                html += `<tr class="${rowClass}">
+                            <td>
+                                <div>${item.componentName}</div>
+                                <small class="text-muted">${item.componentCode}</small>
+                            </td>
+                            <td class="text-right">${parseFloat(item.quantityNeededPerUnit).toFixed(4)}</td>
+                            <td class="text-right">${totalNeeded.toFixed(4)} ${item.unitOfMeasure}</td>
+                            <td class="text-right ${stockClass}">${parseFloat(availableStock).toFixed(4)} ${item.unitOfMeasure}</td>
+                         </tr>`;
+            });
+
+            $('#recipeBody').html(html);
+
+            if (hasStockErrors) {
+                $('#alertMessage').text('Insufficient stock of raw materials! Adjust quantity or receive component stock.');
+                $('#validationAlert').fadeIn();
+                $('#btnSubmit').removeClass('btn-success').addClass('btn-danger');
+            } else {
+                $('#validationAlert').fadeOut();
+                $('#btnSubmit').removeClass('btn-danger').addClass('btn-success').prop('disabled', false);
+            }
+        }
+    </script>
+}

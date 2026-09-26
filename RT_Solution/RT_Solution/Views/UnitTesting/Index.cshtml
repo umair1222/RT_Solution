@@ -1,0 +1,626 @@
+@{
+    ViewData["Title"] = "Unit Testing";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+}
+
+<style>
+    :root {
+        --color-pass: #10b981;
+        --color-fail: #ef4444;
+        --color-warn: #f59e0b;
+        --color-idle: #6b7280;
+        --color-running: #3b82f6;
+        --card-bg: #1e2030;
+        --card-border: rgba(255,255,255,0.07);
+        --accent: #6366f1;
+        --accent2: #8b5cf6;
+    }
+
+    .ut-hero {
+        background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+        border-radius: 16px;
+        padding: 32px 36px;
+        margin-bottom: 28px;
+        position: relative;
+        overflow: hidden;
+    }
+    .ut-hero::before {
+        content: '';
+        position: absolute;
+        top: -60px; right: -60px;
+        width: 200px; height: 200px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(99,102,241,.35) 0%, transparent 70%);
+    }
+    .ut-hero h1 {
+        color: #fff;
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0 0 6px;
+    }
+    .ut-hero p {
+        color: rgba(255,255,255,.6);
+        font-size: .95rem;
+        margin: 0;
+    }
+    .ut-hero .badge-env {
+        display: inline-block;
+        background: rgba(99,102,241,.25);
+        border: 1px solid rgba(99,102,241,.5);
+        color: #a5b4fc;
+        border-radius: 20px;
+        padding: 3px 12px;
+        font-size: .78rem;
+        font-weight: 600;
+        margin-top: 10px;
+    }
+
+    /* ── Stats Bar ── */
+    .stats-bar {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 28px;
+        flex-wrap: wrap;
+    }
+    .stat-chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #1e2030;
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        padding: 10px 18px;
+        min-width: 130px;
+        flex: 1;
+    }
+    .stat-chip .chip-icon {
+        width: 36px; height: 36px;
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1rem;
+    }
+    .stat-chip .chip-label { font-size: .72rem; color: #9ca3af; text-transform: uppercase; letter-spacing: .05em; }
+    .stat-chip .chip-value { font-size: 1.35rem; font-weight: 700; color: #fff; line-height: 1.1; }
+    .chip-pass  .chip-icon { background: rgba(16,185,129,.15); color: var(--color-pass); }
+    .chip-fail  .chip-icon { background: rgba(239,68,68,.15);  color: var(--color-fail); }
+    .chip-warn  .chip-icon { background: rgba(245,158,11,.15); color: var(--color-warn); }
+    .chip-total .chip-icon { background: rgba(99,102,241,.15); color: var(--accent); }
+
+    /* ── Section Labels ── */
+    .section-label {
+        font-size: .72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .1em;
+        color: #6b7280;
+        margin-bottom: 12px;
+        margin-top: 4px;
+    }
+
+    /* ── Test Cards Grid ── */
+    .tests-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 16px;
+        margin-bottom: 28px;
+    }
+    .test-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 14px;
+        padding: 20px 22px;
+        transition: box-shadow .2s, border-color .2s, transform .15s;
+        position: relative;
+        overflow: hidden;
+        cursor: default;
+    }
+    .test-card:hover {
+        box-shadow: 0 8px 32px rgba(0,0,0,.35);
+        border-color: rgba(99,102,241,.3);
+        transform: translateY(-2px);
+    }
+    .test-card .card-accent-bar {
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 4px;
+        background: #374151;
+        border-radius: 14px 0 0 14px;
+        transition: background .3s;
+    }
+    .test-card.status-pass .card-accent-bar { background: var(--color-pass); }
+    .test-card.status-fail .card-accent-bar { background: var(--color-fail); }
+    .test-card.status-running .card-accent-bar { background: var(--color-running); animation: pulseBar 1s ease infinite alternate; }
+
+    @@keyframes pulseBar {
+        from { opacity: .5; }
+        to   { opacity: 1; }
+    }
+
+    .test-card .card-header-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding-left: 10px;
+    }
+    .test-card .card-icon {
+        width: 42px; height: 42px;
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+        background: rgba(99,102,241,.12);
+        color: #a5b4fc;
+        transition: background .3s, color .3s;
+    }
+    .test-card.status-pass .card-icon { background: rgba(16,185,129,.15); color: var(--color-pass); }
+    .test-card.status-fail .card-icon { background: rgba(239,68,68,.15);  color: var(--color-fail); }
+    .test-card.status-running .card-icon { background: rgba(59,130,246,.15); color: var(--color-running); }
+
+    .test-card .card-title { font-size: .95rem; font-weight: 600; color: #e5e7eb; margin: 0 0 3px; }
+    .test-card .card-desc  { font-size: .78rem; color: #6b7280; margin: 0; line-height: 1.5; }
+
+    .test-card .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 20px;
+        padding: 3px 10px;
+        font-size: .72rem;
+        font-weight: 600;
+        margin-top: 12px;
+        margin-left: 10px;
+        transition: background .3s, color .3s;
+    }
+    .status-badge.idle    { background: rgba(107,114,128,.15); color: #9ca3af; }
+    .status-badge.running { background: rgba(59,130,246,.15);  color: #93c5fd; }
+    .status-badge.pass    { background: rgba(16,185,129,.15);  color: #6ee7b7; }
+    .status-badge.fail    { background: rgba(239,68,68,.15);   color: #fca5a5; }
+
+    .test-card .run-btn {
+        margin-top: 12px;
+        margin-left: 10px;
+        padding: 6px 16px;
+        border: 1px solid rgba(99,102,241,.4);
+        background: transparent;
+        color: #a5b4fc;
+        border-radius: 8px;
+        font-size: .8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .2s;
+    }
+    .test-card .run-btn:hover { background: rgba(99,102,241,.2); border-color: rgba(99,102,241,.8); }
+    .test-card .run-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* Details collapse panel */
+    .test-details {
+        display: none;
+        margin: 10px 10px 0;
+        background: rgba(0,0,0,.3);
+        border: 1px solid rgba(255,255,255,.05);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-family: 'Courier New', monospace;
+        font-size: .78rem;
+        color: #d1d5db;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    .test-details.show { display: block; }
+
+    /* ── Danger Zone ── */
+    .danger-zone {
+        background: linear-gradient(135deg, #1f0a0a 0%, #2d1a1a 100%);
+        border: 1px solid rgba(239,68,68,.25);
+        border-radius: 14px;
+        padding: 24px 28px;
+        margin-bottom: 28px;
+    }
+    .danger-zone .dz-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #fca5a5;
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin-bottom: 6px;
+    }
+    .danger-zone .dz-desc {
+        color: #9ca3af;
+        font-size: .85rem;
+        margin-bottom: 18px;
+        line-height: 1.6;
+    }
+    .danger-zone .dz-desc strong { color: #fcd34d; }
+    .btn-danger-reset {
+        background: linear-gradient(135deg, #dc2626, #b91c1c);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 24px;
+        font-weight: 700;
+        font-size: .9rem;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(220,38,38,.35);
+        transition: all .2s;
+    }
+    .btn-danger-reset:hover {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        box-shadow: 0 6px 20px rgba(220,38,38,.5);
+        transform: translateY(-1px);
+    }
+
+    /* ── Run All button ── */
+    .btn-run-all {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 28px;
+        font-weight: 700;
+        font-size: .9rem;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(99,102,241,.4);
+        transition: all .2s;
+        margin-bottom: 20px;
+    }
+    .btn-run-all:hover {
+        box-shadow: 0 6px 20px rgba(99,102,241,.6);
+        transform: translateY(-1px);
+    }
+    .btn-run-all:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+    /* spinner */
+    .spinner {
+        display: inline-block;
+        width: 13px; height: 13px;
+        border: 2px solid rgba(255,255,255,.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin .7s linear infinite;
+        vertical-align: middle;
+        margin-right: 5px;
+    }
+    @@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<div class="container-fluid py-3">
+
+    <!-- ── Hero ── -->
+    <div class="ut-hero">
+        <h1><i class="fas fa-flask mr-2"></i> System Unit Testing</h1>
+        <p>Run automated integration tests against the live database in a safe rolled-back transaction.</p>
+        <span class="badge-env"><i class="fas fa-database mr-1"></i> Live Database — Read/Write (Auto-Rollback on Tests)</span>
+    </div>
+
+    <!-- ── Stats Bar ── -->
+    <div class="stats-bar" id="statsBar">
+        <div class="stat-chip chip-total">
+            <div class="chip-icon"><i class="fas fa-vials"></i></div>
+            <div>
+                <div class="chip-label">Total Tests</div>
+                <div class="chip-value" id="statTotal">10</div>
+            </div>
+        </div>
+        <div class="stat-chip chip-pass">
+            <div class="chip-icon"><i class="fas fa-check-circle"></i></div>
+            <div>
+                <div class="chip-label">Passed</div>
+                <div class="chip-value" id="statPass">0</div>
+            </div>
+        </div>
+        <div class="stat-chip chip-fail">
+            <div class="chip-icon"><i class="fas fa-times-circle"></i></div>
+            <div>
+                <div class="chip-label">Failed</div>
+                <div class="chip-value" id="statFail">0</div>
+            </div>
+        </div>
+        <div class="stat-chip chip-warn">
+            <div class="chip-icon"><i class="fas fa-clock"></i></div>
+            <div>
+                <div class="chip-label">Pending</div>
+                <div class="chip-value" id="statPending">10</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Run All ── -->
+    <button class="btn-run-all" id="btnRunAll" onclick="runAllTests()">
+        <i class="fas fa-play-circle mr-1"></i> Run All Tests
+    </button>
+
+    <!-- ── Test Cards ── -->
+    <div class="section-label"><i class="fas fa-list-check mr-1"></i> Integration Test Suites</div>
+    <div class="tests-grid" id="testsGrid">
+
+        @{
+            var tests = new[]
+            {
+                new { Key = "db_seeding",       Icon = "fas fa-seedling",      Title = "Database Seeding",            Desc = "Verifies companies, shops, customer groups, roles and menus are seeded correctly." },
+                new { Key = "accounts_coa",     Icon = "fas fa-balance-scale",  Title = "Chart of Accounts Integrity", Desc = "Checks all required account codes and AccountSetup keys exist and are active." },
+                new { Key = "sales_posting",    Icon = "fas fa-cash-register",  Title = "Sales Posting",               Desc = "Posts a test sale and verifies Revenue JV (Dr Receivable / Cr Sales) and COGS JV are balanced." },
+                new { Key = "sales_reversal",   Icon = "fas fa-undo-alt",       Title = "Sales Reversal",              Desc = "Posts a sale and its reversal JV, verifies net GL effect is zero and both vouchers exist." },
+                new { Key = "purchase_posting", Icon = "fas fa-truck-loading",  Title = "Purchase Posting",            Desc = "Posts a purchase invoice JV (Dr Inventory / Cr AP) and verifies GL balance." },
+                new { Key = "voucher_balance",  Icon = "fas fa-file-invoice",   Title = "Voucher Balance Guard",       Desc = "Creates a balanced JV and verifies header TotalDebit == TotalCredit and line totals match." },
+                new { Key = "loyalty_calc",     Icon = "fas fa-award",          Title = "Loyalty Calculation",         Desc = "Creates a test sale of 1000 and verifies loyalty points (1000÷100×1 = 10 pts) are calculated correctly." },
+                new { Key = "inventory_stock",  Icon = "fas fa-boxes",          Title = "Inventory Stock Tracking",    Desc = "Opens stock at 50, sells 10 (→40), receives 5 (→45) and asserts each balance." },
+                new { Key = "settings_keys",    Icon = "fas fa-sliders-h",      Title = "System Settings Keys",        Desc = "Validates that AutoGenerateCodes, IsAllowLoyalty, and AutoApprove_Voucher settings are present." },
+                new { Key = "biometric_att",    Icon = "fas fa-fingerprint",    Title = "Biometric Attendance Integrity", Desc = "Enrolls employee template, verifies attendance scan, and rolls back database." },
+            };
+        }
+
+        @foreach (var t in tests)
+        {
+            <div class="test-card" id="card-@t.Key" data-key="@t.Key">
+                <div class="card-accent-bar"></div>
+                <div class="card-header-row">
+                    <div class="card-icon"><i class="@t.Icon"></i></div>
+                    <div>
+                        <div class="card-title">@t.Title</div>
+                        <div class="card-desc">@t.Desc</div>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="status-badge idle" id="badge-@t.Key">
+                        <i class="fas fa-minus-circle"></i> Idle
+                    </span>
+                    <button class="run-btn" id="btn-@t.Key" onclick="runTest('@t.Key')">
+                        <i class="fas fa-play mr-1"></i> Run
+                    </button>
+                </div>
+                <div class="test-details" id="details-@t.Key"></div>
+            </div>
+        }
+    </div>
+
+    <!-- ── Recovery Tools ── -->
+    <div class="section-label"><i class="fas fa-tools mr-1"></i> Recovery Tools</div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap:16px; margin-bottom:28px;">
+
+        <!-- Restore System Accounts Card -->
+        <div style="background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 100%);
+                    border: 1px solid rgba(59,130,246,.3);
+                    border-radius: 14px; padding: 24px 26px; position:relative; overflow:hidden;">
+            <div style="position:absolute; top:-40px; right:-40px; width:120px; height:120px;
+                        border-radius:50%; background:radial-gradient(circle, rgba(59,130,246,.2) 0%, transparent 70%);"></div>
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+                <div style="width:44px; height:44px; border-radius:10px;
+                            background:rgba(59,130,246,.15); display:flex; align-items:center;
+                            justify-content:center; color:#93c5fd; font-size:1.25rem; flex-shrink:0;">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <div>
+                    <div style="font-size:1rem; font-weight:700; color:#e5e7eb;">Restore System Accounts</div>
+                    <div style="font-size:.78rem; color:#6b7280; margin-top:2px;">Chart of Accounts Recovery</div>
+                </div>
+            </div>
+            <p style="font-size:.83rem; color:#9ca3af; line-height:1.65; margin-bottom:16px;">
+                Recreates any <strong style="color:#93c5fd;">system-generated</strong> Chart of Account entries
+                (<code style="color:#fcd34d; background:rgba(0,0,0,.3); padding:1px 5px; border-radius:4px;">IsSystemgenerated = 1</code>)
+                that may have been accidentally deleted. Existing accounts are <strong style="color:#86efac;">never modified</strong>
+                — only missing ones are re-inserted via SQL MERGE. Also restores missing
+                <strong style="color:#c4b5fd;">AccountSetup</strong> keys (Sales, Receivable, Inventory, COGS, Payable, Cash, Bank).
+            </p>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <button id="btnRestoreAccounts" onclick="restoreSystemAccounts()"
+                    style="background: linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; border:none;
+                           border-radius:9px; padding:9px 22px; font-weight:700; font-size:.85rem;
+                           cursor:pointer; box-shadow:0 4px 14px rgba(37,99,235,.4); transition:all .2s;">
+                    <i class="fas fa-sync-alt mr-1"></i> Restore System Accounts
+                </button>
+                <span id="restoreStatus" style="font-size:.8rem; color:#6b7280;"></span>
+            </div>
+            <!-- Output panel -->
+            <div id="restoreOutput" style="display:none; margin-top:14px; background:rgba(0,0,0,.4);
+                 border:1px solid rgba(255,255,255,.06); border-radius:8px; padding:10px 14px;
+                 font-family:'Courier New',monospace; font-size:.77rem; color:#d1d5db;
+                 line-height:1.7; white-space:pre-wrap; max-height:240px; overflow-y:auto;"></div>
+        </div>
+
+    </div>
+
+    <!-- ── Danger Zone: Database Format ── -->
+    <div class="danger-zone">
+        <div class="dz-title">
+            <i class="fas fa-exclamation-triangle"></i>
+            Danger Zone — Format Database
+        </div>
+        <div class="dz-desc">
+            This will <strong>permanently delete all transactional data</strong> (sales, purchases, vouchers, inventory, employees, customers, etc.) and reset identity columns to 0.
+            <strong>Chart of Accounts, System Settings, Companies, Shops, Users, Menus, Roles, and AccountSetups are preserved.</strong>
+            Three default customer groups (Walk-in, Foodpanda, Online Delivery) will be re-inserted automatically.
+            <br><br>
+            <span style="color:#ef4444; font-weight:700;">⚠ This action is IRREVERSIBLE. Use only in a development/testing environment.</span>
+        </div>
+        <button class="btn-danger-reset" id="btnFormat" onclick="confirmFormat()">
+            <i class="fas fa-trash-alt mr-1"></i> Format Database
+        </button>
+    </div>
+
+</div>
+
+@section Scripts {
+<script>
+    let passCount = 0, failCount = 0, pendingCount = 10;
+
+    function updateStats() {
+        document.getElementById('statPass').textContent    = passCount;
+        document.getElementById('statFail').textContent    = failCount;
+        document.getElementById('statPending').textContent = pendingCount;
+    }
+
+    async function runTest(key) {
+        const card    = document.getElementById('card-' + key);
+        const badge   = document.getElementById('badge-' + key);
+        const btn     = document.getElementById('btn-' + key);
+        const details = document.getElementById('details-' + key);
+
+        // Set running state
+        card.className = 'test-card status-running';
+        badge.className = 'status-badge running';
+        badge.innerHTML = '<span class="spinner"></span> Running';
+        btn.disabled = true;
+        details.classList.remove('show');
+        details.textContent = '';
+
+        try {
+            const fd = new FormData();
+            fd.append('testKey', key);
+
+            const res  = await fetch('/UnitTesting/RunTest', { method: 'POST', body: fd });
+            const data = await res.json();
+
+            if (data.success) {
+                card.className  = 'test-card status-pass';
+                badge.className = 'status-badge pass';
+                badge.innerHTML = '<i class="fas fa-check-circle"></i> Passed';
+                passCount++;
+                pendingCount = Math.max(0, pendingCount - 1);
+            } else {
+                card.className  = 'test-card status-fail';
+                badge.className = 'status-badge fail';
+                badge.innerHTML = '<i class="fas fa-times-circle"></i> Failed';
+                failCount++;
+                pendingCount = Math.max(0, pendingCount - 1);
+            }
+
+            if (data.details) {
+                details.textContent = data.details;
+                details.classList.add('show');
+            }
+            if (data.message && !data.success) {
+                details.textContent = (details.textContent ? details.textContent + '\n\n' : '') + '❌ ' + data.message;
+                details.classList.add('show');
+            }
+        } catch (err) {
+            card.className  = 'test-card status-fail';
+            badge.className = 'status-badge fail';
+            badge.innerHTML = '<i class="fas fa-times-circle"></i> Failed';
+            details.textContent = 'Network error: ' + err.message;
+            details.classList.add('show');
+            failCount++;
+            pendingCount = Math.max(0, pendingCount - 1);
+        }
+
+        btn.disabled = false;
+        updateStats();
+    }
+
+    async function runAllTests() {
+        passCount = 0; failCount = 0; pendingCount = 10;
+        updateStats();
+
+        const allKeys = ['db_seeding','accounts_coa','sales_posting','sales_reversal',
+                         'purchase_posting','voucher_balance','loyalty_calc','inventory_stock','settings_keys', 'biometric_att'];
+
+        const btnAll = document.getElementById('btnRunAll');
+        btnAll.disabled = true;
+        btnAll.innerHTML = '<span class="spinner"></span> Running All Tests...';
+
+        // Reset all cards to idle first
+        allKeys.forEach(key => {
+            const card  = document.getElementById('card-' + key);
+            const badge = document.getElementById('badge-' + key);
+            const det   = document.getElementById('details-' + key);
+            card.className  = 'test-card';
+            badge.className = 'status-badge idle';
+            badge.innerHTML = '<i class="fas fa-minus-circle"></i> Idle';
+            det.classList.remove('show');
+            det.textContent = '';
+        });
+
+        for (const key of allKeys) {
+            await runTest(key);
+        }
+
+        btnAll.disabled = false;
+        btnAll.innerHTML = '<i class="fas fa-play-circle mr-1"></i> Run All Tests';
+
+        const total = allKeys.length;
+        const msg = `Test run complete: ${passCount}/${total} passed, ${failCount} failed.`;
+        const icon = failCount === 0 ? 'success' : 'warning';
+        swal({ title: failCount === 0 ? '✅ All Tests Passed!' : '⚠ Some Tests Failed', text: msg, icon: icon });
+    }
+
+    function confirmFormat() {
+        swal({
+            title: 'Format Database?',
+            text: 'This will permanently delete ALL transaction data. ChartOfAccounts, Users, Settings, and Companies are kept. This CANNOT be undone.',
+            icon: 'warning',
+            buttons: { cancel: 'Cancel', confirm: { text: 'Yes, Format!', value: true, className: 'btn-danger' } },
+            dangerMode: true,
+        }).then(async (confirmed) => {
+            if (!confirmed) return;
+
+            const btn = document.getElementById('btnFormat');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Formatting...';
+
+            try {
+                const fd = new FormData();
+                const res  = await fetch('/UnitTesting/ResetDatabase', { method: 'POST', body: fd });
+                const data = await res.json();
+
+                if (data.success) {
+                    swal({ title: '✅ Done!', text: data.message, icon: 'success' });
+                } else {
+                    swal({ title: '❌ Error', text: data.message, icon: 'error' });
+                }
+            } catch (err) {
+                swal({ title: '❌ Network Error', text: err.message, icon: 'error' });
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-trash-alt mr-1"></i> Format Database';
+        });
+    }
+
+    async function restoreSystemAccounts() {
+        const btn    = document.getElementById('btnRestoreAccounts');
+        const status = document.getElementById('restoreStatus');
+        const output = document.getElementById('restoreOutput');
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Restoring...';
+        status.textContent = '';
+        output.style.display = 'none';
+        output.textContent   = '';
+
+        try {
+            const fd  = new FormData();
+            const res  = await fetch('/UnitTesting/RecreateSystemAccounts', { method: 'POST', body: fd });
+            const data = await res.json();
+
+            if (data.success) {
+                status.style.color = '#6ee7b7';
+                status.innerHTML   = '<i class="fas fa-check-circle mr-1"></i>' + data.message;
+            } else {
+                status.style.color = '#fca5a5';
+                status.innerHTML   = '<i class="fas fa-times-circle mr-1"></i>' + data.message;
+            }
+
+            if (data.details) {
+                output.textContent   = data.details;
+                output.style.display = 'block';
+                // Colour each line green if OK, grey otherwise
+                output.innerHTML = data.details.split('\n').map(line => {
+                    if (line.includes('[✓]')) return `<span style="color:#6ee7b7">${line}</span>`;
+                    if (line.includes('[✗]')) return `<span style="color:#fca5a5">${line}</span>`;
+                    if (line.includes('AccountSetup keys')) return `<span style="color:#c4b5fd">${line}</span>`;
+                    return `<span style="color:#d1d5db">${line}</span>`;
+                }).join('\n');
+                output.style.display = 'block';
+            }
+        } catch (err) {
+            status.style.color = '#fca5a5';
+            status.textContent = 'Network error: ' + err.message;
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sync-alt mr-1"></i> Restore System Accounts';
+    }
+</script>
+}

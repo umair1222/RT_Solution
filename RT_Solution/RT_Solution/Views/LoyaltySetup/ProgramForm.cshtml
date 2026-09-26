@@ -1,0 +1,494 @@
+@model DataBaseLayer.Models.LoyaltyProgram
+@{
+    ViewData["Title"] = Model.ProgramId > 0 ? "Edit Reward Program" : "Create Reward Program";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    bool isEdit = Model.ProgramId > 0;
+}
+
+<style>
+    /* ── Google Font ── */
+    @@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    .lp-wrap * { font-family: 'Inter', sans-serif; }
+
+    /* ── Hero Banner ── */
+    .lp-hero {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 70%, #533483 100%);
+        padding: 36px 40px 28px;
+        position: relative;
+        overflow: hidden;
+        border-radius: 16px 16px 0 0;
+    }
+    .lp-hero::before {
+        content: '';
+        position: absolute; inset: 0;
+        background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .lp-hero-icon {
+        width: 60px; height: 60px; border-radius: 16px;
+        background: rgba(255,255,255,0.15);
+        backdrop-filter: blur(10px);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.6rem; color: #ffd700;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+        margin-bottom: 14px;
+    }
+    .lp-hero h2 { color: #fff; font-weight: 800; font-size: 1.6rem; margin: 0 0 4px; }
+    .lp-hero p  { color: rgba(255,255,255,0.65); font-size: 0.88rem; margin: 0; }
+    .lp-hero .badge-edit {
+        position: absolute; top: 20px; right: 24px;
+        background: rgba(255,215,0,0.2); color: #ffd700;
+        border: 1px solid rgba(255,215,0,0.4);
+        border-radius: 20px; padding: 4px 14px; font-size: 0.78rem; font-weight: 600;
+    }
+    /* floating decorative circles */
+    .lp-hero .deco { position: absolute; border-radius: 50%; opacity: 0.07; }
+    .lp-hero .deco-1 { width: 200px; height: 200px; background:#fff; top:-60px; right:-40px; }
+    .lp-hero .deco-2 { width: 120px; height: 120px; background:#ffd700; bottom:-40px; right:120px; }
+
+    /* ── Form Card ── */
+    .lp-card {
+        background: #fff;
+        border-radius: 0 0 16px 16px;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.1);
+    }
+    .lp-body { padding: 32px 36px; }
+
+    /* ── Section headers ── */
+    .section-title {
+        display: flex; align-items: center; gap: 10px;
+        font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 1.2px; color: #6c757d;
+        margin-bottom: 20px; padding-bottom: 10px;
+        border-bottom: 2px solid #f0f2f5;
+    }
+    .section-title .s-icon {
+        width: 30px; height: 30px; border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.85rem; color: #fff;
+    }
+
+    /* ── Inputs ── */
+    .lp-label {
+        font-size: 0.8rem; font-weight: 600; color: #374151;
+        margin-bottom: 6px; display: block;
+    }
+    .lp-label span.req { color: #e74c3c; margin-left: 2px; }
+    .lp-input {
+        border: 1.5px solid #e5e7eb; border-radius: 10px;
+        padding: 10px 14px; font-size: 0.9rem; color: #111;
+        transition: border-color .2s, box-shadow .2s;
+        width: 100%; background: #fafafa;
+    }
+    .lp-input:focus {
+        border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+        background: #fff; outline: none;
+    }
+    .lp-input.is-invalid { border-color: #e74c3c; }
+    .lp-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+    /* ── Prefix/suffix ── */
+    .input-wrap { position: relative; }
+    .input-prefix, .input-suffix {
+        position: absolute; top: 50%; transform: translateY(-50%);
+        font-size: 0.82rem; font-weight: 600; color: #9ca3af; pointer-events: none;
+    }
+    .input-prefix { left: 12px; }
+    .input-suffix { right: 12px; }
+    .lp-input.with-prefix { padding-left: 28px; }
+    .lp-input.with-suffix { padding-right: 40px; }
+
+    /* ── Live Preview Card ── */
+    .preview-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 14px; padding: 22px 24px; color: #fff;
+        box-shadow: 0 8px 24px rgba(102,126,234,0.4);
+        position: sticky; top: 20px;
+    }
+    .preview-card h6 { font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; opacity: .75; margin-bottom: 14px; }
+    .preview-stat { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.15); font-size: 0.88rem; }
+    .preview-stat:last-child { border-bottom: none; }
+    .preview-stat .val { font-weight: 700; font-size: 1rem; }
+    .preview-example {
+        background: rgba(255,255,255,0.15);
+        border-radius: 10px; padding: 14px; margin-top: 14px; text-align: center;
+    }
+    .preview-example .ex-label { font-size: 0.75rem; opacity: .75; margin-bottom: 4px; }
+    .preview-example .ex-val { font-size: 1.4rem; font-weight: 800; }
+
+    /* ── Toggle Switch ── */
+    .toggle-row {
+        display: flex; align-items: center; justify-content: space-between;
+        background: #f8fafc; border: 1.5px solid #e5e7eb;
+        border-radius: 12px; padding: 14px 18px;
+    }
+    .toggle-row .toggle-info h6 { font-size: 0.9rem; font-weight: 700; margin: 0; color: #111; }
+    .toggle-row .toggle-info p  { font-size: 0.78rem; color: #6b7280; margin: 2px 0 0; }
+    .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+        position: absolute; cursor: pointer; inset: 0;
+        background: #d1d5db; border-radius: 26px;
+        transition: background .3s;
+    }
+    .slider::before {
+        content: ''; position: absolute;
+        width: 20px; height: 20px; border-radius: 50%;
+        background: #fff; left: 3px; top: 3px;
+        transition: transform .3s;
+        box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    }
+    .switch input:checked + .slider { background: #22c55e; }
+    .switch input:checked + .slider::before { transform: translateX(24px); }
+
+    /* ── Tier badge pills ── */
+    .tier-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .tier-pill {
+        padding: 5px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+        cursor: pointer; border: 1.5px solid #e5e7eb; color: #374151;
+        transition: all .2s;
+    }
+    .tier-pill:hover, .tier-pill.active { background: #6366f1; color: #fff; border-color: #6366f1; }
+    .tier-pill[data-tier="Bronze"]:hover, .tier-pill[data-tier="Bronze"].active  { background: #cd7f32; border-color: #cd7f32; }
+    .tier-pill[data-tier="Silver"]:hover, .tier-pill[data-tier="Silver"].active  { background: #9ca3af; border-color: #9ca3af; }
+    .tier-pill[data-tier="Gold"]:hover,   .tier-pill[data-tier="Gold"].active    { background: #f59e0b; border-color: #f59e0b; }
+    .tier-pill[data-tier="Platinum"]:hover,.tier-pill[data-tier="Platinum"].active{ background: #8b5cf6; border-color: #8b5cf6; }
+
+    /* ── Divider ── */
+    .lp-divider { border: none; border-top: 2px solid #f0f2f5; margin: 28px 0; }
+
+    /* ── Footer ── */
+    .lp-footer {
+        padding: 20px 36px; border-top: 2px solid #f0f2f5;
+        display: flex; align-items: center; justify-content: space-between;
+        background: #fafafa; border-radius: 0 0 16px 16px;
+    }
+    .btn-save {
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        color: #fff; border: none; border-radius: 10px;
+        padding: 11px 32px; font-weight: 700; font-size: 0.95rem;
+        cursor: pointer; transition: transform .2s, box-shadow .2s;
+        box-shadow: 0 4px 14px rgba(99,102,241,0.4);
+        display: flex; align-items: center; gap: 8px;
+    }
+    .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(99,102,241,0.5); color:#fff; }
+    .btn-cancel {
+        background: transparent; border: 1.5px solid #e5e7eb;
+        color: #6b7280; border-radius: 10px; padding: 11px 24px;
+        font-weight: 600; font-size: 0.9rem; text-decoration: none;
+        transition: all .2s; display: flex; align-items: center; gap: 6px;
+    }
+    .btn-cancel:hover { border-color: #6b7280; color: #374151; text-decoration: none; }
+
+    /* ── Hint text ── */
+    .field-hint { font-size: 0.75rem; color: #9ca3af; margin-top: 5px; }
+    .field-hint i { margin-right: 3px; }
+
+    /* ── Animations ── */
+    @@keyframes fadeUp {
+        from { opacity: 0; transform: translateY(16px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .lp-body > * { animation: fadeUp .35s ease both; }
+    .lp-body > *:nth-child(2) { animation-delay: .05s; }
+    .lp-body > *:nth-child(3) { animation-delay: .1s; }
+    .lp-body > *:nth-child(4) { animation-delay: .15s; }
+</style>
+
+<div class="content-header">
+    <div class="container-fluid">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb bg-transparent p-0 m-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Index","Home")">Home</a></li>
+                <li class="breadcrumb-item"><a href="@Url.Action("Index")">Loyalty Setup</a></li>
+                <li class="breadcrumb-item active">@(isEdit ? "Edit Program" : "New Program")</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="lp-wrap" style="max-width:960px; margin:0 auto;">
+            <form asp-action="UpsertProgram" method="post" id="programForm">
+                <input type="hidden" asp-for="ProgramId" />
+                <input type="hidden" asp-for="CompanyId" />
+                <input type="hidden" asp-for="ShopId" />
+
+                <!-- ── Hero ── -->
+                <div class="lp-hero">
+                    <div class="deco deco-1"></div>
+                    <div class="deco deco-2"></div>
+                    @if (isEdit) { <span class="badge-edit"><i class="fas fa-pencil-alt mr-1"></i>Editing</span> }
+                    <div class="lp-hero-icon"><i class="fas fa-gift"></i></div>
+                    <h2>@(isEdit ? "Edit Reward Program" : "Create Reward Program")</h2>
+                    <p>Configure points rules, tiers, validity and eligibility for your loyalty program</p>
+                </div>
+
+                <!-- ── Body ── -->
+                <div class="lp-card">
+                    <div class="lp-body">
+                        <div asp-validation-summary="All" class="alert alert-danger mb-4 rounded-lg" style="display:none;"></div>
+
+                        <div class="row" style="gap:0;">
+
+                            <!-- ────── LEFT COLUMN ────── -->
+                            <div class="col-lg-7 pr-lg-4">
+
+                                <!-- Section 1: Identity -->
+                                <div class="section-title">
+                                    <div class="s-icon" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);"><i class="fas fa-id-badge"></i></div>
+                                    Program Identity
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label class="lp-label">Loyalty Type <span class="req">*</span></label>
+                                        <select asp-for="LoyaltyTypeId" class="lp-input lp-select" asp-items="ViewBag.LoyaltyTypes" required>
+                                            <option value="">-- Select Type --</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label class="lp-label">Program Name <span class="req">*</span></label>
+                                        <input asp-for="ProgramName" class="lp-input" placeholder="e.g. Summer Promo, Gold Rewards" required />
+                                    </div>
+                                </div>
+
+                                <!-- Tier -->
+                                <div class="form-group mb-4">
+                                    <label class="lp-label">Tier <span class="req">*</span></label>
+                                    <input asp-for="Tier" id="TierInput" class="lp-input" placeholder="e.g. Base, Bronze, Gold, Platinum" required />
+                                    <div class="tier-pills mt-2">
+                                        <span class="tier-pill" data-tier="Base">⚪ Base</span>
+                                        <span class="tier-pill" data-tier="Bronze">🟤 Bronze</span>
+                                        <span class="tier-pill" data-tier="Silver">⚪ Silver</span>
+                                        <span class="tier-pill" data-tier="Gold">🟡 Gold</span>
+                                        <span class="tier-pill" data-tier="Platinum">💜 Platinum</span>
+                                    </div>
+                                </div>
+
+                                <!-- Customer Group -->
+                                <div class="form-group mb-4">
+                                    <label class="lp-label">
+                                        <i class="fas fa-users mr-1 text-info"></i>Customer Group
+                                        <span class="badge badge-secondary ml-1" style="font-size:.65rem;">Optional</span>
+                                    </label>
+                                    <select asp-for="CustomerGroupId" class="lp-input lp-select" asp-items="ViewBag.CustomerGroups">
+                                        <option value="">🌐 All Groups (applies to everyone)</option>
+                                    </select>
+                                    <p class="field-hint"><i class="fas fa-info-circle"></i>Leave blank to apply to all customers. Select a group (e.g. Walk-in, FoodPanda) to restrict.</p>
+                                </div>
+
+                                <hr class="lp-divider" />
+
+                                <!-- Section 2: Points Rules -->
+                                <div class="section-title">
+                                    <div class="s-icon" style="background:linear-gradient(135deg,#f59e0b,#ef4444);"><i class="fas fa-coins"></i></div>
+                                    Points Rules
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label class="lp-label">Rupees per Point <span class="req">*</span></label>
+                                        <div class="input-wrap">
+                                            <span class="input-prefix">Rs.</span>
+                                            <input asp-for="PointsPerRupee" type="number" step="any" min="1" id="PointsPerRupee"
+                                                   class="lp-input with-prefix" placeholder="e.g. 100" required
+                                                   oninput="updatePreview()" />
+                                        </div>
+                                        <p class="field-hint"><i class="fas fa-info-circle"></i>Customer earns 1 point for every X rupees spent</p>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label class="lp-label">Value per Point (Rs.) <span class="req">*</span></label>
+                                        <div class="input-wrap">
+                                            <span class="input-prefix">Rs.</span>
+                                            <input asp-for="RewardValue" type="number" step="0.01" min="0" id="RewardValue"
+                                                   class="lp-input with-prefix" placeholder="e.g. 1"
+                                                   oninput="updatePreview()" />
+                                        </div>
+                                        <p class="field-hint"><i class="fas fa-info-circle"></i>Rupee value of each redeemed point</p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label class="lp-label">Min Points to Redeem</label>
+                                        <div class="input-wrap">
+                                            <input asp-for="MinPoints" type="number" min="0" id="MinPoints"
+                                                   class="lp-input with-suffix" placeholder="e.g. 50"
+                                                   oninput="updatePreview()" />
+                                            <span class="input-suffix">pts</span>
+                                        </div>
+                                        <p class="field-hint"><i class="fas fa-lock"></i>Customer needs this many points before they can redeem</p>
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label class="lp-label">Max Points Cap</label>
+                                        <div class="input-wrap">
+                                            <input asp-for="MaxPoints" type="number" min="0"
+                                                   class="lp-input with-suffix" placeholder="Unlimited" />
+                                            <span class="input-suffix">pts</span>
+                                        </div>
+                                        <p class="field-hint"><i class="fas fa-info-circle"></i>Leave blank for no cap</p>
+                                    </div>
+                                </div>
+
+                                <hr class="lp-divider" />
+
+                                <!-- Section 3: Validity -->
+                                <div class="section-title">
+                                    <div class="s-icon" style="background:linear-gradient(135deg,#10b981,#059669);"><i class="fas fa-calendar-alt"></i></div>
+                                    Validity Period
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label class="lp-label">Valid From</label>
+                                        <input asp-for="StartDate" type="date" class="lp-input" asp-format="{0:yyyy-MM-dd}" />
+                                    </div>
+                                    <div class="col-md-6 form-group mb-3">
+                                        <label class="lp-label">Valid Until</label>
+                                        <input asp-for="EndDate" type="date" class="lp-input" asp-format="{0:yyyy-MM-dd}" />
+                                    </div>
+                                </div>
+
+                                <hr class="lp-divider" />
+
+                                <!-- Section 4: Benefits & Status -->
+                                <div class="section-title">
+                                    <div class="s-icon" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);"><i class="fas fa-star"></i></div>
+                                    Benefits & Status
+                                </div>
+                                <div class="form-group mb-4">
+                                    <label class="lp-label">Benefits / Notes</label>
+                                    <textarea asp-for="Benefits" class="lp-input" rows="3"
+                                              placeholder="Describe what customers get, e.g. Free delivery, Birthday bonus, Priority support..."></textarea>
+                                </div>
+
+                                <!-- Active Toggle -->
+                                <div class="toggle-row">
+                                    <div class="toggle-info">
+                                        <h6><i class="fas fa-toggle-on mr-2 text-success"></i>Program Active</h6>
+                                        <p>When active, this program will be applied to eligible customers at the POS</p>
+                                    </div>
+                                    <label class="switch mb-0">
+                                        <input type="checkbox" asp-for="IsActive" id="IsActiveToggle" />
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- ────── RIGHT COLUMN: Live Preview ────── -->
+                            <div class="col-lg-5 pl-lg-4 mt-4 mt-lg-0">
+                                <div class="preview-card">
+                                    <h6><i class="fas fa-eye mr-2"></i>Live Preview</h6>
+
+                                    <div class="preview-stat">
+                                        <span>Rupees per Point</span>
+                                        <span class="val" id="previewPPR">—</span>
+                                    </div>
+                                    <div class="preview-stat">
+                                        <span>Value per Point</span>
+                                        <span class="val" id="previewRPP">—</span>
+                                    </div>
+                                    <div class="preview-stat">
+                                        <span>Min to Redeem</span>
+                                        <span class="val" id="previewMin">—</span>
+                                    </div>
+
+                                    <div class="preview-example">
+                                        <div class="ex-label">If customer spends Rs. 1,000</div>
+                                        <div class="ex-val" id="previewEarned">— pts</div>
+                                        <div style="font-size:.75rem; opacity:.7; margin-top:2px;" id="previewEarnedSub">earned</div>
+                                    </div>
+
+                                    <div class="preview-example mt-2">
+                                        <div class="ex-label">100 points redeemed =</div>
+                                        <div class="ex-val" id="previewRedeem">Rs. —</div>
+                                        <div style="font-size:.75rem; opacity:.7; margin-top:2px;">discount off bill</div>
+                                    </div>
+                                </div>
+
+                                <!-- Tips Card -->
+                                <div class="mt-3 p-3 rounded-lg" style="background:#fffbeb; border:1.5px solid #fde68a;">
+                                    <div style="font-size:.78rem; font-weight:700; color:#92400e; margin-bottom:8px;">
+                                        <i class="fas fa-lightbulb mr-1 text-warning"></i>Quick Tips
+                                    </div>
+                                    <ul style="font-size:.75rem; color:#78350f; margin:0; padding-left:16px; line-height:1.8;">
+                                        <li>Set <strong>Rupees per Point = 100</strong> to give 1 pt per Rs.100 spent</li>
+                                        <li>Set <strong>Value per Point = 1</strong> so 1 pt = Rs.1 discount</li>
+                                        <li>Use <strong>Min Points</strong> to prevent micro-redemptions</li>
+                                        <li>Leave <strong>Customer Group</strong> blank to apply to all</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── Footer ── -->
+                    <div class="lp-footer">
+                        <a href="@Url.Action("Index")" class="btn-cancel">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                        <button type="submit" class="btn-save">
+                            <i class="fas fa-@(isEdit ? "save" : "plus-circle")"></i>
+                            @(isEdit ? "Update Program" : "Create Program")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    // ── Tier pill quick-select ──
+    const tierInput = document.getElementById('TierInput');
+    document.querySelectorAll('.tier-pill').forEach(pill => {
+        // highlight active on load
+        if (pill.dataset.tier === tierInput.value) pill.classList.add('active');
+        pill.addEventListener('click', () => {
+            document.querySelectorAll('.tier-pill').forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            tierInput.value = pill.dataset.tier;
+        });
+    });
+    tierInput.addEventListener('input', () => {
+        document.querySelectorAll('.tier-pill').forEach(p =>
+            p.classList.toggle('active', p.dataset.tier === tierInput.value));
+    });
+
+    // ── Live preview calculator ──
+    function updatePreview() {
+        const ppr = parseFloat(document.getElementById('PointsPerRupee').value) || 0;  // rupees per point
+        const rpv = parseFloat(document.getElementById('RewardValue').value) || 0;      // rupee value per point
+        const min = parseInt(document.getElementById('MinPoints').value) || 0;
+
+        document.getElementById('previewPPR').textContent = ppr > 0 ? `Rs. ${ppr}` : '—';
+        document.getElementById('previewRPP').textContent = rpv > 0 ? `Rs. ${rpv}` : '—';
+        document.getElementById('previewMin').textContent = min > 0 ? `${min} pts` : 'None';
+
+        // Rs. 1000 purchase → how many points?
+        if (ppr > 0) {
+            const earned = Math.floor(1000 / ppr);
+            document.getElementById('previewEarned').textContent = `${earned} pts`;
+            document.getElementById('previewEarnedSub').textContent = `earned on Rs. 1,000 purchase`;
+        } else {
+            document.getElementById('previewEarned').textContent = '— pts';
+            document.getElementById('previewEarnedSub').textContent = 'earned';
+        }
+
+        // 100 pts redeemed → rupee value?
+        if (rpv > 0) {
+            document.getElementById('previewRedeem').textContent = `Rs. ${(100 * rpv).toFixed(2)}`;
+        } else {
+            document.getElementById('previewRedeem').textContent = 'Rs. —';
+        }
+    }
+
+    // Run on page load to populate preview for edit mode
+    updatePreview();
+
+    // ── Validation summary visibility ──
+    const summary = document.querySelector('[data-valmsg-summary]') || document.querySelector('.alert-danger');
+    if (summary && summary.querySelectorAll('li').length > 0) {
+        summary.style.display = 'block';
+    }
+</script>
+}

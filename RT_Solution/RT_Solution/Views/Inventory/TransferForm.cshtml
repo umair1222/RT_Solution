@@ -1,0 +1,376 @@
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "New Warehouse Stock Transfer";
+    var locations = ViewBag.Locations as List<DataBaseLayer.Models.Location> ?? new List<DataBaseLayer.Models.Location>();
+}
+
+<style>
+    .transfer-form-card {
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    }
+
+    .form-premium-label {
+        font-weight: 700;
+        color: #475569;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 8px;
+    }
+
+    .form-control-premium {
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        padding: 10px 14px;
+        transition: all 0.2s ease;
+    }
+
+    .form-control-premium:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .table-details th {
+        background-color: #f8fafc;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: #475569;
+        letter-spacing: 0.05em;
+    }
+
+    .btn-action-premium {
+        border-radius: 10px;
+        font-weight: 600;
+        padding: 10px 20px;
+        transition: all 0.2s;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="mb-4">
+        <h1 class="h3 mb-0 text-gray-800 font-weight-bold"><i class="fas fa-exchange-alt mr-2 text-primary"></i> Create Stock Transfer</h1>
+        <p class="text-muted">Initiate transfer records. Batches will be locked in transit until received at target location.</p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="card transfer-form-card shadow mb-4">
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-md-5">
+                    <div class="form-group">
+                        <label class="form-premium-label">From Location (Source) <span class="text-danger">*</span></label>
+                        <select id="FromLocationId" class="form-control form-control-premium" onchange="loadSourceProducts()" required>
+                            <option value="">-- Select Source --</option>
+                            @foreach (var loc in locations)
+                            {
+                                <option value="@loc.LocationId">@loc.LocationName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-2 d-flex align-items-center justify-content-center pt-3 text-muted">
+                    <i class="fas fa-arrow-right fa-2x d-none d-md-block"></i>
+                    <i class="fas fa-arrow-down fa-2x d-block d-md-none my-2"></i>
+                </div>
+
+                <div class="col-md-5">
+                    <div class="form-group">
+                        <label class="form-premium-label">To Location (Destination) <span class="text-danger">*</span></label>
+                        <select id="ToLocationId" class="form-control form-control-premium" required>
+                            <option value="">-- Select Destination --</option>
+                            @foreach (var loc in locations)
+                            {
+                                <option value="@loc.LocationId">@loc.LocationName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="form-group mb-4">
+                <label class="form-premium-label">Transfer Notes / Reference</label>
+                <input type="text" id="Notes" class="form-control form-control-premium" placeholder="e.g. Inter-branch replenishment" />
+            </div>
+
+            <!-- Detail Line Items -->
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="font-weight-bold text-gray-800 mb-0"><i class="fas fa-boxes text-secondary mr-2"></i> Transfer Items</h5>
+                <button type="button" class="btn btn-outline-primary btn-action-premium btn-sm" onclick="addDetailRow()">
+                    <i class="fas fa-plus mr-1"></i> Add Item Row
+                </button>
+            </div>
+
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered table-details align-middle" id="detailsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 35%;">Product</th>
+                            <th style="width: 25%;">Batch Number</th>
+                            <th style="width: 15%;" class="text-right">Available Stock</th>
+                            <th style="width: 13%;">Transfer Qty</th>
+                            <th style="width: 12%;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailsBody">
+                        <!-- Added dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <a href="@Url.Action("TransferList", "Inventory")" class="btn btn-secondary btn-action-premium px-4">
+                    <i class="fas fa-arrow-left mr-2"></i> Back to List
+                </a>
+                <button type="button" class="btn btn-primary btn-action-premium px-5" onclick="submitTransfer()">
+                    <i class="fas fa-paper-plane mr-2"></i> Send Transfer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var availableProducts = [];
+        var rowIndex = 0;
+
+        function loadSourceProducts() {
+            var locationId = $('#FromLocationId').val();
+            if (!locationId) {
+                availableProducts = [];
+                $('#detailsBody').empty();
+                return;
+            }
+
+            // Show loading placeholder
+            $('#detailsBody').html('<tr><td colspan="5" class="text-center py-3"><i class="fas fa-spinner fa-spin mr-2"></i> Loading stock list...</td></tr>');
+
+            $.ajax({
+                url: '@Url.Action("GetLocationProducts", "Inventory")',
+                type: 'GET',
+                data: { locationId: locationId },
+                success: function(data) {
+                    availableProducts = data;
+                    $('#detailsBody').empty();
+                    addDetailRow(); // Add first default row
+                },
+                error: function() {
+                    swal("Error", "Failed to retrieve stock list for target location.", "error");
+                    $('#detailsBody').empty();
+                }
+            });
+        }
+
+        function addDetailRow() {
+            var locationId = $('#FromLocationId').val();
+            if (!locationId) {
+                swal("Info", "Please select a Source Location first.", "info");
+                return;
+            }
+
+            if (availableProducts.length === 0) {
+                swal("No Stock", "No active product stock found at the selected Source Location.", "warning");
+                return;
+            }
+
+            var id = rowIndex++;
+            var productOptions = '<option value="">-- Select Product --</option>';
+            availableProducts.forEach(function(p) {
+                productOptions += `<option value="${p.productId}">${p.productName} (${p.productCode})</option>`;
+            });
+
+            var rowHtml = `
+                <tr id="row_${id}">
+                    <td>
+                        <select class="form-control select-product form-control-premium select2_${id}" onchange="productSelected(${id})" required>
+                            ${productOptions}
+                        </select>
+                    </td>
+                    <td>
+                        <select class="form-control select-batch form-control-premium select2_batch_${id}" onchange="batchSelected(${id})" disabled>
+                            <option value="">-- N/A --</option>
+                        </select>
+                    </td>
+                    <td class="text-right align-middle">
+                        <span id="available_${id}" class="font-weight-bold text-muted">0</span>
+                    </td>
+                    <td>
+                        <input type="number" class="form-control input-qty form-control-premium text-center" min="1" step="1" required disabled />
+                    </td>
+                    <td class="text-center align-middle">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeRow(${id})" style="border-radius:8px;">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+            $('#detailsBody').append(rowHtml);
+            $(`.select2_${id}`).select2({ width: '100%' });
+            $(`.select2_batch_${id}`).select2({ width: '100%' });
+        }
+
+        function removeRow(id) {
+            $(`#row_${id}`).remove();
+            if ($('#detailsBody children').length === 0) {
+                addDetailRow();
+            }
+        }
+
+        function productSelected(id) {
+            var row = $(`#row_${id}`);
+            var productId = row.find('.select-product').val();
+            var batchDropdown = row.find('.select-batch');
+            var qtyInput = row.find('.input-qty');
+            var availableSpan = $(`#available_${id}`);
+
+            batchDropdown.empty().append('<option value="">-- N/A --</option>').prop('disabled', true).val('').trigger('change');
+            qtyInput.val('').prop('disabled', true);
+            availableSpan.text('0');
+
+            if (!productId) return;
+
+            var product = availableProducts.find(p => p.productId == productId);
+            if (!product) return;
+
+            if (product.trackBatches) {
+                batchDropdown.prop('disabled', false);
+                var batchOptions = '<option value="">-- Select Lot/Batch --</option>';
+                product.batches.forEach(function(b) {
+                    batchOptions += `<option value="${b.batchId}" data-qty="${b.availableQuantity}" data-cost="${b.costPrice}">
+                                        Lot: ${b.batchNumber} (Avail: ${b.availableQuantity} | Exp: ${b.expiryDate || 'N/A'})
+                                     </option>`;
+                });
+                batchDropdown.append(batchOptions);
+                batchDropdown.trigger('change');
+            } else {
+                availableSpan.text(product.availableQuantity);
+                qtyInput.prop('disabled', false).attr('max', product.availableQuantity);
+            }
+        }
+
+        function batchSelected(id) {
+            var row = $(`#row_${id}`);
+            var batchDropdown = row.find('.select-batch');
+            var qtyInput = row.find('.input-qty');
+            var availableSpan = $(`#available_${id}`);
+
+            var batchOption = batchDropdown.find('option:selected');
+            var qty = parseFloat(batchOption.data('qty')) || 0;
+
+            if (batchDropdown.val()) {
+                availableSpan.text(qty);
+                qtyInput.prop('disabled', false).attr('max', qty);
+            } else {
+                availableSpan.text('0');
+                qtyInput.val('').prop('disabled', true);
+            }
+        }
+
+        function submitTransfer() {
+            var fromLoc = $('#FromLocationId').val();
+            var toLoc = $('#ToLocationId').val();
+            var notes = $('#Notes').val();
+
+            if (!fromLoc || !toLoc) {
+                swal("Error", "Source and Destination locations are required.", "error");
+                return;
+            }
+
+            if (fromLoc == toLoc) {
+                swal("Error", "Source and Destination locations cannot be the same.", "error");
+                return;
+            }
+
+            var details = [];
+            var hasError = false;
+
+            $('#detailsBody tr').each(function() {
+                var row = $(this);
+                var productId = row.find('.select-product').val();
+                var batchId = row.find('.select-batch').val() || null;
+                var qty = parseInt(row.find('.input-qty').val());
+                var maxQty = parseInt(row.find('.input-qty').attr('max')) || 0;
+
+                if (!productId) return; // Skip empty rows
+
+                if (isNaN(qty) || qty <= 0) {
+                    swal("Error", "Quantity must be greater than 0.", "error");
+                    hasError = true;
+                    return false;
+                }
+
+                if (qty > maxQty) {
+                    swal("Error", "Quantity cannot exceed the available stock limit.", "error");
+                    hasError = true;
+                    return false;
+                }
+
+                // Get cost price
+                var product = availableProducts.find(p => p.productId == productId);
+                var cost = product ? product.costPrice : 0;
+                if (batchId) {
+                    var selectedBatch = product.batches.find(b => b.batchId == batchId);
+                    if (selectedBatch) cost = selectedBatch.costPrice;
+                }
+
+                details.push({
+                    ProductId: parseInt(productId),
+                    BatchId: batchId ? parseInt(batchId) : null,
+                    Quantity: qty,
+                    UnitCost: cost
+                });
+            });
+
+            if (hasError) return;
+
+            if (details.length === 0) {
+                swal("Error", "Please add at least one valid item to transfer.", "error");
+                return;
+            }
+
+            var model = {
+                FromLocationId: parseInt(fromLoc),
+                ToLocationId: parseInt(toLoc),
+                Notes: notes,
+                Details: details
+            };
+
+            swal({
+                title: "Post Stock Transfer?",
+                text: "This will deduct stock from the source warehouse immediately and set the transfer state to In Transit. Continue?",
+                icon: "warning",
+                buttons: true,
+                dangerMode: false,
+            })
+            .then((willSubmit) => {
+                if (willSubmit) {
+                    $.ajax({
+                        url: '@Url.Action("SaveStockTransfer", "Inventory")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(model),
+                        success: function(res) {
+                            if (res.success) {
+                                swal("Success", res.message, "success").then(() => {
+                                    window.location.href = '@Url.Action("TransferList", "Inventory")';
+                                });
+                            } else {
+                                swal("Error", res.message, "error");
+                            }
+                        },
+                        error: function() {
+                            swal("Error", "A server error occurred during save operations.", "error");
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

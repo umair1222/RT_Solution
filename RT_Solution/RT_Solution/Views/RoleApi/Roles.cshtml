@@ -1,0 +1,139 @@
+@{
+    ViewData["Title"] = "Role Definitions";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    var canAdd    = (bool)(ViewData["CanAdd"]    ?? false);
+    var canEdit   = (bool)(ViewData["CanEdit"]   ?? false);
+    var canDelete = (bool)(ViewData["CanDelete"] ?? false);
+}
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-12">
+            <h2 class="m-0 text-dark"><i class="fas fa-user-shield mr-2"></i> Role Definitions</h2>
+            <p class="text-muted">Manage the user roles available in the system.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Add Role Section -->
+        <div class="col-md-4">
+            @if (canAdd)
+            {
+            <div class="card card-outline card-primary shadow-sm">
+                <div class="card-header border-0">
+                    <h3 class="card-title font-weight-bold"><i class="fas fa-plus-circle text-primary mr-1"></i> Add New Role</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="txtRoleName">Role Name <span class="text-danger">*</span></label>
+                        <input type="text" id="txtRoleName" class="form-control" placeholder="e.g. Administrator" required>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-top text-right">
+                        <button type="button" class="btn btn-primary px-4" onclick="createRole()">
+                            <i class="fas fa-save mr-1"></i> Create Role
+                        </button>
+                    </div>
+                </div>
+            }
+            @if (!canAdd)
+            {
+                <div class="alert alert-warning shadow-sm">
+                    <i class="fas fa-lock mr-2"></i> You do not have permission to create roles.
+                </div>
+            }
+        </div>
+
+        <!-- Roles List Section -->
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header border-0">
+                    <h3 class="card-title font-weight-bold"><i class="fas fa-list text-secondary mr-1"></i> Existing Roles</h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="tblRoles" class="table table-hover table-striped w-100">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th width="10%">ID</th>
+                                    <th>Role Name</th>
+                                    <th width="15%">Status</th>
+                                    <th width="20%">Created On</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            loadRoles();
+        });
+
+        function loadRoles() {
+            $.ajax({
+                url: '/RoleApi/GetRoles',
+                type: 'GET',
+                success: function (data) {
+                    var tbody = $('#tblRoles tbody');
+                    tbody.empty();
+                    $.each(data, function (i, role) {
+                        var statusBadge = role.isActive 
+                            ? '<span class="badge badge-success px-2 py-1">Active</span>' 
+                            : '<span class="badge badge-secondary px-2 py-1">Inactive</span>';
+                            
+                        var tr = $('<tr>').hide();
+                        tr.append('<td class="align-middle font-weight-bold">' + role.roleId + '</td>');
+                        tr.append('<td class="align-middle">' + role.roleName + '</td>');
+                        tr.append('<td class="align-middle">' + statusBadge + '</td>');
+                        tr.append('<td class="align-middle text-muted">' + new Date(role.createdAt).toLocaleDateString() + '</td>');
+                        tbody.append(tr);
+                        tr.fadeIn(300 + (i * 50));
+                    });
+                },
+                error: function() {
+                    swal("Error", "Failed to load roles from the server.", "error");
+                }
+            });
+        }
+
+        function createRole() {
+            var roleName = $('#txtRoleName').val().trim();
+            if (!roleName) {
+                swal("Validation Error", "Role Name is required.", "warning");
+                $('#txtRoleName').focus();
+                return;
+            }
+
+            // Disable button to prevent double submission
+            var btn = $(event.target).closest('button');
+            var originalText = btn.html();
+            btn.html('<i class="fas fa-spinner fa-spin mr-1"></i> Saving...').prop('disabled', true);
+
+            $.ajax({
+                url: '/RoleApi/CreateRole',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ roleName: roleName }),
+                success: function (data) {
+                    swal("Success", "Role '" + roleName + "' created successfully!", "success");
+                    $('#txtRoleName').val('');
+                    loadRoles();
+                },
+                error: function (err) {
+                    swal("Error", err.responseText || "Failed to create role", "error");
+                },
+                complete: function() {
+                    btn.html(originalText).prop('disabled', false);
+                }
+            });
+        }
+    </script>
+}

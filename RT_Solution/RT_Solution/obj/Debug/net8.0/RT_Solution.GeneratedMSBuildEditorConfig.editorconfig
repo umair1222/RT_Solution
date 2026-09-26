@@ -1,0 +1,324 @@
+is_global = true
+build_property.TargetFramework = net8.0
+build_property.TargetFramework = net8.0
+build_property.TargetPlatformMinVersion = 
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v8.0
+build_property.EntryPointFilePath = 
+build_property.RootNamespace = RT_Solution
+build_property.RootNamespace = RT_Solution
+build_property.ProjectDir = D:\My Project\RT_Solution\RT_Solution\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 8.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = true
+build_property.MSBuildProjectDirectory = D:\My Project\RT_Solution\RT_Solution
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 8.0
+build_property.EnableCodeStyleSeverity = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/AccountReports/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFJlcG9ydHNcSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Account/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Account/Setup.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxTZXR1cC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Dashboard/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGFzaGJvYXJkXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/BOMList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxCT01MaXN0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/BOMSetup.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxCT01TZXR1cC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/CategoryForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxDYXRlZ29yeUZvcm0uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/CategoryList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxDYXRlZ29yeUxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/CompanySetup.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxDb21wYW55U2V0dXAuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/EmployeeForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxFbXBsb3llZUZvcm0uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/EmployeeList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxFbXBsb3llZUxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/LocationForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxMb2NhdGlvbkZvcm0uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/LocationList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxMb2NhdGlvbkxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/PricingTemplate.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxQcmljaW5nVGVtcGxhdGUuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/ProductForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxQcm9kdWN0Rm9ybS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/ProductList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxQcm9kdWN0TGlzdC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/Settings.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxTZXR0aW5ncy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/SubCategoryForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxTdWJDYXRlZ29yeUZvcm0uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/SubCategoryList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxTdWJDYXRlZ29yeUxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/SupplierForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxTdXBwbGllckZvcm0uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/SupplierList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxTdXBwbGllckxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/SystemSettingForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxTeXN0ZW1TZXR0aW5nRm9ybS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/UnitOfMeasureConversionForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxVbml0T2ZNZWFzdXJlQ29udmVyc2lvbkZvcm0uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/UnitOfMeasureConversionList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxVbml0T2ZNZWFzdXJlQ29udmVyc2lvbkxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/UnitOfMeasureForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxVbml0T2ZNZWFzdXJlRm9ybS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Definition/UnitOfMeasureList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVmaW5pdGlvblxVbml0T2ZNZWFzdXJlTGlzdC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/HR/Attendance.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSFJcQXR0ZW5kYW5jZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/HR/BiometricAttendance.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSFJcQmlvbWV0cmljQXR0ZW5kYW5jZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/HR/EmployeeForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSFJcRW1wbG95ZWVGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/HR/Employees.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSFJcRW1wbG95ZWVzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/HR/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSFJcSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/HR/Payroll.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSFJcUGF5cm9sbC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/HR/Shifts.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSFJcU2hpZnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/InventoryReports/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5UmVwb3J0c1xJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/AdjustmentList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XEFkanVzdG1lbnRMaXN0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/Batches.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XEJhdGNoZXMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/ExpenseForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XEV4cGVuc2VGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/InventoryForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XEludmVudG9yeUZvcm0uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/InventoryList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XEludmVudG9yeUxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/ProductionForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFByb2R1Y3Rpb25Gb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/ProductionList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFByb2R1Y3Rpb25MaXN0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/ProductOpening.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFByb2R1Y3RPcGVuaW5nLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/ReturnForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFJldHVybkZvcm0uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/ReturnList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFJldHVybkxpc3QuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/SalesForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFNhbGVzRm9ybS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/SalesList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFNhbGVzTGlzdC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/TransferForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFRyYW5zZmVyRm9ybS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Inventory/TransferList.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW52ZW50b3J5XFRyYW5zZmVyTGlzdC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Jobs/Dashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSm9ic1xEYXNoYm9hcmQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Login/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTG9naW5cSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/LoyaltySetup/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTG95YWx0eVNldHVwXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/LoyaltySetup/ProgramForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTG95YWx0eVNldHVwXFByb2dyYW1Gb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/LoyaltySetup/TypeForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTG95YWx0eVNldHVwXFR5cGVGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/PurchaseInvoice/Details.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUHVyY2hhc2VJbnZvaWNlXERldGFpbHMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/PurchaseInvoice/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUHVyY2hhc2VJbnZvaWNlXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/PurchaseOrder/PurchaseOrder.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUHVyY2hhc2VPcmRlclxQdXJjaGFzZU9yZGVyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/PurchaseOrder/PurchaseOrderForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUHVyY2hhc2VPcmRlclxQdXJjaGFzZU9yZGVyRm9ybS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/ReportsHub/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVwb3J0c0h1YlxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/RoleApi/AssignMenus.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUm9sZUFwaVxBc3NpZ25NZW51cy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/RoleApi/Menus.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUm9sZUFwaVxNZW51cy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/RoleApi/Roles.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUm9sZUFwaVxSb2xlcy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/RoleApi/UserForm.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUm9sZUFwaVxVc2VyRm9ybS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/RoleApi/Users.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUm9sZUFwaVxVc2Vycy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/SalesPurchaseReports/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2FsZXNQdXJjaGFzZVJlcG9ydHNcSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Shared/adminlayout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXGFkbWlubGF5b3V0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Shared/_AuthLayout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9BdXRoTGF5b3V0LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Shared/_InventoryLayout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9JbnZlbnRvcnlMYXlvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Shared/_Layout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Stock/Stock.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU3RvY2tcU3RvY2suY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/UnitTesting/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVW5pdFRlc3RpbmdcSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Voucher/Form.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVm91Y2hlclxGb3JtLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/Voucher/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVm91Y2hlclxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/My Project/RT_Solution/RT_Solution/Views/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 

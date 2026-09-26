@@ -1,0 +1,482 @@
+@{
+    ViewData["Title"] = "Account Reports";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2-bootstrap4-theme/1.5.2/select2-bootstrap4.min.css" />
+
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        --accent-color: #6366f1;
+        --accent-hover: #4f46e5;
+        --border-color: #e2e8f0;
+        --bg-light: #f8fafc;
+        --text-slate: #475569;
+    }
+
+    body {
+        background-color: #f1f5f9;
+    }
+
+    .reports-page {
+        font-family: 'Inter', sans-serif;
+    }
+
+    .page-header {
+        background: var(--primary-gradient);
+        color: #fff;
+        padding: 24px 32px;
+        border-radius: 16px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 20px rgba(30, 41, 59, 0.08);
+    }
+
+    .page-header h1 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .page-header p {
+        margin: 4px 0 0;
+        opacity: 0.75;
+        font-size: 0.88rem;
+    }
+
+    .card-filter {
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+
+    .filter-section-title {
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+        margin-bottom: 12px;
+    }
+
+    .report-opt-btn {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 14px 18px;
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        margin-bottom: 10px;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .report-opt-btn:hover {
+        border-color: var(--accent-color);
+        background: var(--bg-light);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.05);
+    }
+
+    .report-opt-btn.active {
+        background: #e0e7ff;
+        border-color: var(--accent-color);
+        color: var(--accent-hover);
+        font-weight: 600;
+    }
+
+    .report-opt-btn i {
+        font-size: 1.2rem;
+        margin-right: 14px;
+        color: var(--accent-color);
+        width: 24px;
+        text-align: center;
+    }
+
+    .report-opt-btn .desc {
+        font-size: 0.75rem;
+        color: #64748b;
+        font-weight: normal;
+        margin-top: 2px;
+        display: block;
+    }
+
+    .btn-generate {
+        background: var(--accent-color);
+        color: #fff;
+        font-weight: 600;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 20px;
+        transition: background 0.2s;
+        width: 100%;
+    }
+
+    .btn-generate:hover {
+        background: var(--accent-hover);
+        color: #fff;
+    }
+
+    /* Preview Iframe Container */
+    .preview-container {
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        min-height: 600px;
+        height: calc(100vh - 180px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+    }
+
+    .preview-placeholder {
+        text-align: center;
+        color: #94a3b8;
+    }
+
+    .preview-placeholder i {
+        font-size: 4rem;
+        margin-bottom: 16px;
+        color: #cbd5e1;
+    }
+
+    .preview-iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        border-radius: 14px;
+    }
+
+    .loader-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.85);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+        border-radius: 14px;
+    }
+</style>
+
+<div class="reports-page container-fluid py-3">
+    <!-- Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-file-invoice-dollar mr-3"></i>Account Reports</h1>
+        <p>Generate professional, print-ready Visual Studio local reports (PDF format) for your ledger accounts.</p>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-md-4">
+            <div class="card card-filter shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title m-0 font-weight-bold"><i class="fas fa-sliders-h text-primary mr-2"></i> Report Configurator</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Report Option Selector -->
+                    <div class="filter-section-title">Select Report Type</div>
+                    
+                    <button class="report-opt-btn active" id="btn-tb" onclick="selectReport('TrialBalance')">
+                        <i class="fas fa-balance-scale"></i>
+                        <div>
+                            <strong>Trial Balance</strong>
+                            <span class="desc">Verify debits and credits match</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-ledger" onclick="selectReport('Ledger')">
+                        <i class="fas fa-list-alt"></i>
+                        <div>
+                            <strong>General Ledger</strong>
+                            <span class="desc">Chronological account ledger details</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-accountledger" onclick="selectReport('AccountLedger')">
+                        <i class="fas fa-book"></i>
+                        <div>
+                            <strong>Account Ledger</strong>
+                            <span class="desc">Ledger details for a specific Account Number</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-pl" onclick="selectReport('ProfitLoss')">
+                        <i class="fas fa-chart-line"></i>
+                        <div>
+                            <strong>Profit &amp; Loss</strong>
+                            <span class="desc">Income statement and net profit/loss</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-bs" onclick="selectReport('BalanceSheet')">
+                        <i class="fas fa-landmark"></i>
+                        <div>
+                            <strong>Balance Sheet</strong>
+                            <span class="desc">Snapshot of assets, liabilities, &amp; equity</span>
+                        </div>
+                    </button>
+
+                    <button class="report-opt-btn" id="btn-vr" onclick="selectReport('VoucherRegister')">
+                        <i class="fas fa-receipt"></i>
+                        <div>
+                            <strong>Voucher Register</strong>
+                            <span class="desc">All voucher types in a single report</span>
+                        </div>
+                    </button>
+
+                    <hr class="my-4" />
+
+                    <!-- Dynamic Filter Form Inputs -->
+                    <div class="filter-section-title">Report Parameters</div>
+                    
+                    <form id="filterForm" onsubmit="generateReport(event)">
+                        <!-- Start/End Date Range (For TB, Ledger, PL) -->
+                        <div class="form-group" id="grp-daterange">
+                            <label class="font-weight-600 small text-muted">Date Range</label>
+                            <div class="row">
+                                <div class="col-6">
+                                    <input type="date" id="startDate" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-6">
+                                    <input type="date" id="endDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Single Target Date (For Balance Sheet) -->
+                        <div class="form-group" id="grp-targetdate" style="display:none;">
+                            <label class="font-weight-600 small text-muted">As Of Date</label>
+                            <input type="date" id="targetDate" class="form-control form-control-sm" />
+                        </div>
+
+                        <!-- Account Selector (For Ledger only) -->
+                        <div class="form-group" id="grp-account" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Select Account</label>
+                            <select id="accountId" class="form-control select2 w-100"></select>
+                        </div>
+                        
+                        <!-- Account Number Input (For AccountLedger only) -->
+                        <div class="form-group" id="grp-accountnumber" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Account Number</label>
+                            <select id="accountNumber" class="form-control select2 w-100"></select>
+                        </div>
+
+                        <!-- Voucher Type Selector (For Voucher Register only) -->
+                        <div class="form-group" id="grp-vouchertype" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Voucher Type</label>
+                            <select id="vType" class="form-control form-control-sm"></select>
+                        </div>
+
+                        <!-- Status Selector (For Voucher Register only) -->
+                        <div class="form-group" id="grp-status" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Status</label>
+                            <select id="status" class="form-control form-control-sm">
+                                <option value="All">All Statuses</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Approved">Approved</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-generate mt-3 shadow-sm">
+                            <i class="fas fa-sync-alt mr-2"></i> Generate Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Pane -->
+        <div class="col-md-8">
+            <div class="preview-container" id="previewPane">
+                <!-- Loader Overlay -->
+                <div class="loader-overlay" id="reportLoader" style="display:none;">
+                    <i class="fas fa-circle-notch fa-spin fa-3x text-primary mb-3"></i>
+                    <h5 class="font-weight-bold text-dark m-0">Compiling Report</h5>
+                    <p class="text-muted small mt-1">Retrieving ledger entries and rendering PDF layout...</p>
+                </div>
+
+                <!-- Initial Placeholder -->
+                <div class="preview-placeholder" id="placeholderView">
+                    <i class="fas fa-file-pdf"></i>
+                    <h4>Report Preview</h4>
+                    <p class="text-muted small">Configure your filters on the left and click **Generate Report** to preview the PDF.</p>
+                </div>
+
+                <!-- Iframe Viewer (Initially hidden) -->
+                <iframe class="preview-iframe" id="reportIframe" style="display:none;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+<script>
+    let currentReport = 'TrialBalance';
+
+    $(function() {
+        // Set default dates
+        const today = new Date().toISOString().split('T')[0];
+        const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+        const firstDayOfYear = new Date(new Date().getFullYear(), 0, 1).toISOString().split('T')[0];
+
+        $('#startDate').val(firstDayOfMonth);
+        $('#endDate').val(today);
+        $('#targetDate').val(today);
+
+        // Load accounts dropdown (for ledger selector)
+        $.get('/AccountReports/GetAccounts', function(data) {
+            const dropdown = $('#accountId');
+            dropdown.empty();
+            dropdown.append('<option value="">-- Choose Account --</option>');
+            $.each(data, function(i, item) {
+                dropdown.append(`<option value="${item.accountId}">${item.accountCode} - ${item.accountName}</option>`);
+            });
+            dropdown.select2({
+                theme: 'bootstrap4',
+                placeholder: '-- Search Account --'
+            });
+        });
+
+        // Load account numbers dropdown (for account ledger selector)
+        $.get('/AccountReports/GetAccountLedgerNumbers', function(data) {
+            const dropdown = $('#accountNumber');
+            dropdown.empty();
+            dropdown.append('<option value="">-- Choose Account Number --</option>');
+            $.each(data, function(i, item) {
+                dropdown.append(`<option value="${item.accountNumber}">${item.displayName}</option>`);
+            });
+            dropdown.select2({
+                theme: 'bootstrap4',
+                placeholder: '-- Search Account Number --'
+            });
+        });
+
+        // Load voucher types (for voucher register selector)
+        $.get('/AccountReports/GetVoucherTypes', function(data) {
+            const dropdown = $('#vType');
+            dropdown.empty();
+            dropdown.append('<option value="All">All Types</option>');
+            $.each(data, function(i, item) {
+                dropdown.append(`<option value="${item}">${item}</option>`);
+            });
+        });
+    });
+
+    function selectReport(reportType) {
+        currentReport = reportType;
+        
+        // Update active class on side navigation options
+        $('.report-opt-btn').removeClass('active');
+        if (reportType === 'TrialBalance') $('#btn-tb').addClass('active');
+        if (reportType === 'Ledger') $('#btn-ledger').addClass('active');
+        if (reportType === 'AccountLedger') $('#btn-accountledger').addClass('active');
+        if (reportType === 'ProfitLoss') $('#btn-pl').addClass('active');
+        if (reportType === 'BalanceSheet') $('#btn-bs').addClass('active');
+        if (reportType === 'VoucherRegister') $('#btn-vr').addClass('active');
+
+        // Toggle filter fields visibility based on report selection
+        if (reportType === 'BalanceSheet') {
+            $('#grp-daterange').hide();
+            $('#grp-targetdate').show();
+            $('#grp-account').hide();
+            $('#grp-accountnumber').hide();
+            $('#grp-vouchertype').hide();
+            $('#grp-status').hide();
+        } else if (reportType === 'Ledger') {
+            $('#grp-daterange').show();
+            $('#grp-targetdate').hide();
+            $('#grp-account').show();
+            $('#grp-accountnumber').hide();
+            $('#grp-vouchertype').hide();
+            $('#grp-status').hide();
+        } else if (reportType === 'AccountLedger') {
+            $('#grp-daterange').show();
+            $('#grp-targetdate').hide();
+            $('#grp-account').hide();
+            $('#grp-accountnumber').show();
+            $('#grp-vouchertype').hide();
+            $('#grp-status').hide();
+        } else if (reportType === 'VoucherRegister') {
+            $('#grp-daterange').show();
+            $('#grp-targetdate').hide();
+            $('#grp-account').hide();
+            $('#grp-accountnumber').hide();
+            $('#grp-vouchertype').show();
+            $('#grp-status').show();
+        } else {
+            // TrialBalance, ProfitLoss
+            $('#grp-daterange').show();
+            $('#grp-targetdate').hide();
+            $('#grp-account').hide();
+            $('#grp-accountnumber').hide();
+            $('#grp-vouchertype').hide();
+            $('#grp-status').hide();
+        }
+    }
+
+    function generateReport(e) {
+        e.preventDefault();
+
+        // Parameter Validation
+        if (currentReport === 'Ledger') {
+            const accountId = $('#accountId').val();
+            if (!accountId) {
+                alert('Please select an account first.');
+                return;
+            }
+        }
+        if (currentReport === 'AccountLedger') {
+            const accountNumber = $('#accountNumber').val();
+            if (!accountNumber) {
+                alert('Please select an account number first.');
+                return;
+            }
+        }
+
+        // Show Loader & hide placeholder/previous iframe
+        $('#reportLoader').show();
+        $('#placeholderView').hide();
+        $('#reportIframe').hide();
+
+        // Build Report URL
+        let url = `/AccountReports/GetReport?reportType=${currentReport}`;
+        
+        if (currentReport === 'BalanceSheet') {
+            url += `&targetDate=${$('#targetDate').val()}`;
+        } else {
+            url += `&startDate=${$('#startDate').val()}&endDate=${$('#endDate').val()}`;
+            if (currentReport === 'Ledger') {
+                url += `&accountId=${$('#accountId').val()}`;
+            } else if (currentReport === 'AccountLedger') {
+                url += `&accountNumber=${$('#accountNumber').val()}`;
+            } else if (currentReport === 'VoucherRegister') {
+                url += `&vType=${$('#vType').val()}&status=${$('#status').val()}`;
+            }
+        }
+
+        // Set iframe source to URL
+        const iframe = document.getElementById('reportIframe');
+        
+        // Attach onload handler to dismiss loader once PDF finishes rendering/loading
+        iframe.onload = function() {
+            $('#reportLoader').fadeOut(200);
+            $('#reportIframe').fadeIn(200);
+        };
+        
+        iframe.src = url;
+    }
+</script>
+}

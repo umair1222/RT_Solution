@@ -1,0 +1,130 @@
+@model DataBaseLayer.Models.Category
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = Model.CategoryId > 0 ? "Edit Category" : "Add New Category";
+}
+
+<div class="container-fluid">
+    <form asp-action="UpsertCategory" method="post">
+    @{
+        var shops = ViewBag.Shops as IEnumerable<DataBaseLayer.Models.Shop> ?? new List<DataBaseLayer.Models.Shop>();
+        var singleShop = shops.Count() == 1;
+        var selectedShop = shops.FirstOrDefault();
+    }
+    <div class="row">
+        <div class="col-md-6 form-group">
+            <label class="font-weight-bold">Shop <span class="text-danger">*</span></label>
+            @if (singleShop) {
+    <select asp-for="ShopId" class="form-control select2" disabled>
+        <option value="@selectedShop.ShopId" selected>@selectedShop.ShopName</option>
+    </select>
+    <input type="hidden" asp-for="ShopId" value="@selectedShop.ShopId" />
+} else {
+    <select asp-for="ShopId" class="form-control select2" required>
+        <option value="">-- Select Shop --</option>
+        @foreach (var s in shops) {
+            @if (s.ShopId == Model.ShopId)
+            {
+                <option value="@s.ShopId" selected>@s.ShopName</option>
+            }
+            else
+            {
+                <option value="@s.ShopId">@s.ShopName</option>
+            }
+        }
+    </select>
+}
+        </div>
+    </div>
+        <input type="hidden" asp-for="CategoryId" />
+        <input type="hidden" asp-for="CreatedAt" />
+
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="m-0 text-dark"><i class="fas fa-folder-open mr-2"></i> @ViewData["Title"]</h2>
+                    <p class="text-muted">Organize your products by creating descriptive categories.</p>
+                </div>
+                <div>
+                    <a asp-action="CategoryList" asp-controller="Definition" class="btn btn-secondary shadow-sm mr-2">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to List
+                    </a>
+                    <button type="submit" class="btn btn-primary shadow-sm px-4">
+                        <i class="fas fa-save mr-1"></i> Save Category
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-primary"><i class="fas fa-info-circle mr-2"></i> Category Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold">Category Code <span class="text-danger">*</span></label>
+                                @{
+                                    var isAuto = (ViewBag.AutoGenerateCodes as string) == "true";
+                                    var codeVal = string.IsNullOrEmpty(Model.CategoryCode) ? (isAuto ? "AUTO-GENERATED" : "") : Model.CategoryCode;
+                                }
+                                <input asp-for="CategoryCode" class="form-control @(isAuto ? "bg-light" : "")" value="@codeVal" readonly="@isAuto" placeholder="e.g. C-001" required />
+                                <span asp-validation-for="CategoryCode" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-8 form-group">
+                                <label class="font-weight-bold">Category Name <span class="text-danger">*</span></label>
+                                <input asp-for="CategoryName" class="form-control" placeholder="e.g. Electronics" required />
+                                <span asp-validation-for="CategoryName" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="4" placeholder="Briefly describe this category..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-secondary"><i class="fas fa-toggle-on mr-2"></i> Visibility</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="custom-control custom-switch custom-switch-lg custom-switch-success">
+                            <input type="checkbox" class="custom-control-input" asp-for="IsActive">
+                            <label class="custom-control-label font-weight-bold" for="IsActive">Active Category</label>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0">Inactive categories and their products won't be visible in the catalog.</p>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0 bg-light">
+                    <div class="card-body text-center py-4">
+                        <i class="fas fa-sitemap fa-4x text-muted mb-3"></i>
+                        <h6>Hierarchy Note</h6>
+                        <p class="small text-muted mb-0">This is a top-level category. To create a child category, use the <strong>SubCategory</strong> setup instead.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .custom-switch-lg .custom-control-label::before {
+        height: 1.5rem;
+        width: 2.5rem;
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-label::after {
+        width: calc(1.5rem - 4px);
+        height: calc(1.5rem - 4px);
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-input:checked ~ .custom-control-label::after {
+        transform: translateX(1rem);
+    }
+</style>

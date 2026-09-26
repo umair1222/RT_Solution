@@ -1,0 +1,300 @@
+@model DataBaseLayer.Models.Return
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = (Model.ReturnId > 0) ? "Return #" + Model.ReturnNumber : "Process Sales Return";
+    var customers = ViewBag.Customers as IEnumerable<DataBaseLayer.Models.Customer> ?? new List<DataBaseLayer.Models.Customer>();
+    var locations = ViewBag.Locations as IEnumerable<DataBaseLayer.Models.Location> ?? new List<DataBaseLayer.Models.Location>();
+}
+
+<style>
+    .form-section-title { font-size: 1.1rem; font-weight: 600; color: #4e73df; border-bottom: 2px solid #e3e6f0; padding-bottom: 8px; margin-bottom: 20px; }
+    .master-card { border-radius: 15px; border: none; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1); }
+    .sale-search-box { border: 2px solid #4e73df; border-radius: 10px; padding: 15px; background: #f8f9fc; }
+</style>
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">@ViewData["Title"]</h1>
+        <a asp-action="ReturnList" class="btn btn-secondary shadow-sm">
+            <i class="fas fa-arrow-left fa-sm mr-1"></i> Back to List
+        </a>
+    </div>
+
+    @if (Model.ReturnId == 0)
+    {
+        <!-- Sale Search Section -->
+        <div class="card master-card mb-4 sale-search-box">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <label class="small font-weight-bold">FIND ORIGINAL SALE NUMBER</label>
+                    <div class="input-group">
+                        <input type="text" id="saleSearchNumber" class="form-control form-control-lg" placeholder="SO-2026..." />
+                        <div class="input-group-append">
+                            <button class="btn btn-primary btn-lg px-4" type="button" onclick="fetchSaleDetails()">
+                                <i class="fas fa-search"></i> Fetch Items
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <p class="small text-muted mb-0 mt-3 mt-md-0">
+                        <i class="fas fa-info-circle mr-1"></i> 
+                        Enter the Sale Order number to automatically load the items, customer, and location.
+                    </p>
+                </div>
+            </div>
+        </div>
+    }
+
+    <form id="returnForm">
+        <input type="hidden" id="ReturnId" value="@Model.ReturnId" />
+        <input type="hidden" id="SaleId" value="@Model.SaleId" />
+        
+        <div class="row">
+            <div class="col-lg-12 mb-4">
+                <div class="card master-card">
+                    <div class="card-body">
+                        <div class="form-section-title"><i class="fas fa-info-circle mr-2"></i> Return Information</div>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="small font-weight-bold">RETURN NUMBER</label>
+                                    <input type="text" id="ReturnNumber" class="form-control bg-light" value="@Model.ReturnNumber" readonly />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="small font-weight-bold">RETURN DATE</label>
+                                    <input type="datetime-local" id="ReturnDate" class="form-control" value="@Model.ReturnDate.ToString("yyyy-MM-ddTHH:mm")" required />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="small font-weight-bold">CUSTOMER</label>
+                                    <select id="CustomerId" class="form-control select2" disabled>
+                                        <option value="">-- Select Customer --</option>
+                                        @foreach(var c in customers) { <option value="@c.CustomerId" selected="@(Model.CustomerId == c.CustomerId)">@c.CustomerName</option> }
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="small font-weight-bold">LOCATION</label>
+                                    <select id="LocationId" class="form-control" disabled>
+                                        <option value="">-- Select Location --</option>
+                                        @foreach(var l in locations) { <option value="@l.LocationId" selected="@(Model.LocationId == l.LocationId)">@l.LocationName</option> }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-12">
+                                <div class="form-group mb-0">
+                                    <label class="small font-weight-bold">RETURN REASON (GLOBAL)</label>
+                                    <input type="text" id="ReturnReason" class="form-control" value="@Model.ReturnReason" placeholder="e.g. Damaged during delivery, wrong item..." />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="card master-card mb-4">
+                    <div class="card-body">
+                        <div class="form-section-title"><i class="fas fa-list-ul mr-2"></i> Items to Return</div>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="itemsTable">
+                                <thead class="bg-light text-center">
+                                    <tr>
+                                        <th style="width: 30%">Product</th>
+                                        <th style="width: 20%">Sold Quantity</th>
+                                        <th style="width: 20%">Return Quantity</th>
+                                        <th style="width: 15%">Unit Price</th>
+                                        <th style="width: 15%">Refund Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsBody">
+                                    @if(Model.ReturnId > 0)
+                                    {
+                                        foreach(var d in Model.ReturnDetails)
+                                        {
+                                            <tr>
+                                                <td>@d.Product.ProductName</td>
+                                                <td class="text-center">-</td>
+                                                <td class="text-center">@d.Quantity</td>
+                                                <td class="text-right">@d.RefundPrice.ToString("N2")</td>
+                                                <td class="text-right font-weight-bold">@((d.Quantity * d.RefundPrice).ToString("N2"))</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr class="bg-light">
+                                        <td colspan="4" class="text-right font-weight-bold">Total Refund Amount:</td>
+                                        <td class="text-right"><h4 class="font-weight-bold text-primary mb-0" id="totalRefund">@((Model.RefundAmount ?? 0).ToString("N2"))</h4></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        @if(Model.ReturnId == 0) {
+                            <div class="mt-4 pt-3 border-top text-right">
+                                <button type="button" class="btn btn-primary px-5 shadow" onclick="saveReturn()">
+                                    <i class="fas fa-check-circle mr-2"></i> Post Return & Update Stock
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2();
+        });
+
+        function fetchSaleDetails() {
+            const saleNum = $('#saleSearchNumber').val();
+            if (!saleNum) return;
+
+            $.get('@Url.Action("GetSaleDetails", "Inventory")', { saleNumber: saleNum }, function(res) {
+                if (res.success) {
+                    $('#SaleId').val(res.saleId);
+                    $('#CustomerId').val(res.customerId).trigger('change');
+                    $('#LocationId').val(res.locationId);
+                    
+                    const tbody = $('#itemsBody');
+                    tbody.empty();
+                    
+                    res.items.forEach(item => {
+                        // Handle batches
+                        let batchOptions = '';
+                        if (item.allocations && item.allocations.length > 0) {
+                            item.allocations.forEach(a => {
+                                batchOptions += `<option value="${a.batchId}" data-sold-qty="${a.allocatedQuantity}">${a.batchNumber} (Sold: ${a.allocatedQuantity})</option>`;
+                            });
+                        }
+
+                        const row = `<tr class="item-row">
+                            <td>
+                                <div><strong>${item.productName}</strong></div>
+                                ${batchOptions ? `<select class="form-control form-control-sm mt-1 batch-select" onchange="onBatchChange(this)">${batchOptions}</select>` : '<span class="small text-muted">No Batch</span>'}
+                                <input type="hidden" class="pid" value="${item.productId}" />
+                            </td>
+                            <td class="text-center">
+                                <span class="sold-qty-display">${item.allocations && item.allocations.length > 0 ? item.allocations[0].allocatedQuantity : item.quantity}</span>
+                            </td>
+                            <td>
+                                <input type="number" class="form-control text-center return-qty" step="0.01" value="0" 
+                                    max="${item.allocations && item.allocations.length > 0 ? item.allocations[0].allocatedQuantity : item.quantity}" 
+                                    onchange="calculateTotal()" />
+                            </td>
+                            <td class="text-right">
+                                <input type="number" class="form-control text-right refund-price bg-light" value="${item.unitPrice}" readonly />
+                            </td>
+                            <td class="text-right font-weight-bold row-total">0.00</td>
+                        </tr>`;
+                        tbody.append(row);
+                    });
+                    calculateTotal();
+                } else {
+                    swal("Error", res.message, "error");
+                }
+            });
+        }
+
+        function onBatchChange(select) {
+            const row = $(select).closest('tr');
+            const soldQty = $(select).find(':selected').data('sold-qty');
+            row.find('.sold-qty-display').text(soldQty);
+            row.find('.return-qty').attr('max', soldQty);
+            if (parseFloat(row.find('.return-qty').val()) > soldQty) {
+                row.find('.return-qty').val(soldQty);
+            }
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let grandTotal = 0;
+            $('.item-row').each(function() {
+                const row = $(this);
+                const qty = parseFloat(row.find('.return-qty').val()) || 0;
+                const price = parseFloat(row.find('.refund-price').val()) || 0;
+                const total = qty * price;
+                row.find('.row-total').text(total.toFixed(2));
+                grandTotal += total;
+            });
+            $('#totalRefund').text(grandTotal.toFixed(2));
+        }
+
+        function saveReturn() {
+            const saleId = $('#SaleId').val();
+            if (!saleId) { swal("Error", "Please load a sale first.", "error"); return; }
+
+            const details = [];
+            let isValid = true;
+
+            $('.item-row').each(function() {
+                const row = $(this);
+                const qty = parseFloat(row.find('.return-qty').val()) || 0;
+                if (qty > 0) {
+                    details.push({
+                        ProductId: parseInt(row.find('.pid').val()),
+                        BatchId: row.find('.batch-select').val() ? parseInt(row.find('.batch-select').val()) : null,
+                        Quantity: qty,
+                        RefundPrice: parseFloat(row.find('.refund-price').val()),
+                        Reason: $('#ReturnReason').val()
+                    });
+                }
+            });
+
+            if (details.length === 0) {
+                swal("Empty Return", "Please enter return quantity for at least one item.", "warning");
+                return;
+            }
+
+            const model = {
+                ReturnNumber: $('#ReturnNumber').val(),
+                SaleId: parseInt(saleId),
+                CustomerId: parseInt($('#CustomerId').val()),
+                LocationId: parseInt($('#LocationId').val()),
+                ReturnDate: $('#ReturnDate').val(),
+                ReturnReason: $('#ReturnReason').val(),
+                ReturnStatus: "Completed",
+                RefundAmount: parseFloat($('#totalRefund').text()),
+                ReturnDetails: details
+            };
+
+            swal({
+                title: "Process Return?",
+                text: "This will refund the customer and add items back to inventory.",
+                icon: "warning",
+                buttons: true,
+                dangerMode: true,
+            }).then((willProcess) => {
+                if (willProcess) {
+                    $.ajax({
+                        url: '@Url.Action("ProcessReturn", "Inventory")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(model),
+                        success: function(res) {
+                            if (res.success) {
+                                swal("Success", res.message, "success").then(() => {
+                                    window.location.href = '@Url.Action("ReturnList", "Inventory")';
+                                });
+                            } else {
+                                swal("Error", res.message, "error");
+                            }
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,166 @@
+@model DataBaseLayer.Models.PurchaseInvoice
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Invoice Details - " + Model.InvoiceNumber;
+    var supplier = ViewBag.Supplier as DataBaseLayer.Models.Supplier;
+    var details = ViewBag.Details as List<DataBaseLayer.Models.PurchaseInvoiceDetail>;
+    var products = ViewBag.Products as Dictionary<int, DataBaseLayer.Models.Product>;
+}
+
+<style>
+    .invoice-card { border-radius: 15px; border: none; }
+    .status-badge { font-size: 0.9rem; padding: 8px 20px; border-radius: 50px; }
+    .item-table th { background-color: #f8f9fc; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #4e73df; }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="h3 mb-1 text-primary font-weight-bold">Invoice #@Model.InvoiceNumber</h2>
+            <p class="text-muted small mb-0"><i class="fas fa-calendar-alt mr-1"></i> Generated on @Model.InvoiceDate.ToString("MMMM dd, yyyy")</p>
+        </div>
+        <div id="actionButtons">
+            @if (Model.Status == "Pending")
+            {
+                <button type="button" class="btn btn-success px-4 mr-2 shadow-sm rounded-pill" onclick="approveInvoice(@Model.InvoiceId)">
+                    <i class="fas fa-check mr-2"></i> Approve & Post to Ledger
+                </button>
+                <button type="button" class="btn btn-danger px-4 shadow-sm rounded-pill" onclick="rejectInvoice(@Model.InvoiceId)">
+                    <i class="fas fa-times mr-2"></i> Reject
+                </button>
+            }
+            else
+            {
+                <div class="status-badge @(Model.Status == "Approved" ? "bg-success text-white" : "bg-danger text-white") shadow-sm">
+                    <i class="fas @(Model.Status == "Approved" ? "fa-check-circle" : "fa-times-circle") mr-2"></i> Status: @Model.Status
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Invoice Information -->
+        <div class="col-lg-8">
+            <div class="card invoice-card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="font-weight-bold mb-4 text-dark"><i class="fas fa-list-ul mr-2 text-primary"></i> Billing Items</h5>
+                    <div class="table-responsive">
+                        <table class="table item-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-right">Unit Price</th>
+                                    <th class="text-right">Line Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in details)
+                                {
+                                    var productName = products.ContainsKey(item.ProductId) ? products[item.ProductId].ProductName : "Unknown Product";
+                                    <tr>
+                                        <td class="font-weight-bold text-dark">@productName</td>
+                                        <td class="text-center">@item.Quantity.ToString("N0")</td>
+                                        <td class="text-right text-muted">@item.UnitPrice.ToString("N2")</td>
+                                        <td class="text-right font-weight-bold text-dark">@item.LineTotal.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-light">
+                                    <td colspan="3" class="text-right h5 font-weight-bold py-3">GRAND TOTAL:</td>
+                                    <td class="text-right h5 font-weight-bold text-primary py-3">@Model.TotalAmount.ToString("N2")</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Supplier & Metadata -->
+        <div class="col-lg-4">
+            <div class="card invoice-card shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="text-uppercase text-muted small font-weight-bold mb-3">Supplier Information</h6>
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-primary text-white p-3 mr-3 shadow-sm">
+                            <i class="fas fa-truck fa-lg"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 font-weight-bold text-dark">@supplier?.SupplierName</h5>
+                            <span class="text-muted small">Code: @supplier?.SupplierCode</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="small mb-2">
+                        <span class="text-muted">PO Reference:</span>
+                        <span class="float-right font-weight-bold text-dark">PO#@Model.PurchaseOrderId</span>
+                    </div>
+                    <div class="small mb-2">
+                        <span class="text-muted">Due Date:</span>
+                        <span class="float-right font-weight-bold text-dark">@(Model.DueDate?.ToString("MMM dd, yyyy") ?? "N/A")</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.Notes))
+                    {
+                        <div class="mt-4 p-3 bg-light rounded small">
+                            <i class="fas fa-sticky-note mr-1 text-primary"></i> <strong>Notes:</strong><br>
+                            @Model.Notes
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
+    <script>
+        function approveInvoice(id) {
+            swal({
+                title: "Approve Invoice?",
+                text: "This will record a credit entry of " + "@Model.TotalAmount.ToString("N2")" + " for @supplier?.SupplierName in the Account Ledger.",
+                icon: "info",
+                buttons: {
+                    cancel: "Wait",
+                    confirm: { text: "Yes, Approve", className: "btn-success" }
+                }
+            }).then((willApprove) => {
+                if (willApprove) {
+                    $.post('/PurchaseInvoice/Approve', { id: id }, function(res) {
+                        if (res.success) {
+                            swal("Success!", res.message, "success").then(() => location.reload());
+                        } else {
+                            swal("Error", res.message, "error");
+                        }
+                    });
+                }
+            });
+        }
+
+        function rejectInvoice(id) {
+            swal({
+                title: "Reject Invoice?",
+                text: "Please provide a reason for rejection:",
+                content: "input",
+                icon: "warning",
+                buttons: true,
+                dangerMode: true
+            }).then((reason) => {
+                if (reason === null) return;
+                if (reason === "") {
+                    swal("Error", "A reason is required to reject the invoice.", "error");
+                    return;
+                }
+                $.post('/PurchaseInvoice/Reject', { id: id, reason: reason }, function(res) {
+                    if (res.success) {
+                        swal("Rejected", "The invoice has been rejected.", "success").then(() => location.reload());
+                    } else {
+                        swal("Error", res.message, "error");
+                    }
+                });
+            });
+        }
+    </script>
+}

@@ -1,0 +1,1164 @@
+@model DataBaseLayer.Models.Sale
+@using ImplementationLayer.UnitOfWork
+@inject IUnitOfWork unitOfWork
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "POS Terminal";
+    var locations = ViewBag.Locations as IEnumerable<DataBaseLayer.Models.Location> ?? new List<DataBaseLayer.Models.Location>();
+    var customers = ViewBag.Customers as IEnumerable<DataBaseLayer.Models.Customer> ?? new List<DataBaseLayer.Models.Customer>();
+    var customerGroups = ViewBag.CustomerGroups as IEnumerable<DataBaseLayer.Models.CustomerGroup> ?? new List<DataBaseLayer.Models.CustomerGroup>();
+    var cashiers = ViewBag.Cashiers as IEnumerable<DataBaseLayer.Models.User> ?? new List<DataBaseLayer.Models.User>();
+    var products = ViewBag.Products as IEnumerable<DataBaseLayer.Models.Product> ?? new List<DataBaseLayer.Models.Product>();
+
+    var productsJson = System.Text.Json.JsonSerializer.Serialize(products.Select(p => new {
+        p.ProductId,
+        p.ProductName,
+        p.SellingPrice,
+        p.Multiplier,
+        p.Barcode,
+        p.ImageUrl
+    }));
+
+    var isLoyaltySetting = (await unitOfWork.SystemSettings.FindAsync(s => s.SettingKey == "IsAllowLoyalty")).FirstOrDefault();
+    var isLoyaltyAllowed = isLoyaltySetting?.SettingValue?.ToLower() == "true";
+}
+
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    * { box-sizing: border-box; }
+    body, .content-wrapper { font-family: 'Inter', sans-serif !important; }
+    .content-wrapper { padding: 0 !important; background: #f1f3f8 !important; }
+
+    /* ══════════════════════════════════════
+       TOP NAVBAR
+    ══════════════════════════════════════ */
+    .pos-topbar {
+        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%);
+        padding: 0 20px;
+        height: 56px;
+        display: flex; align-items: center; justify-content: space-between;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+        z-index: 100; position: relative;
+    }
+    .pos-brand { display: flex; align-items: center; gap: 10px; }
+    .pos-brand-icon {
+        width: 36px; height: 36px; border-radius: 10px;
+        background: rgba(255,255,255,0.15);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1rem; color: #fff;
+    }
+    .pos-brand-name { color: #fff; font-weight: 800; font-size: 1rem; letter-spacing: -.3px; }
+    .pos-brand-sub  { color: rgba(255,255,255,.45); font-size: .7rem; margin-top: -2px; }
+
+    .pos-nav-right { display: flex; align-items: center; gap: 10px; }
+    .pos-cashier-wrap { display: flex; align-items: center; gap: 8px; }
+    .pos-cashier-label { color: rgba(255,255,255,.5); font-size: .75rem; font-weight: 600; }
+    .pos-cashier-select {
+        background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+        border-radius: 8px; color: #fff; padding: 5px 10px; font-size: .82rem; font-weight: 600;
+        cursor: pointer; min-width: 130px;
+    }
+    .pos-cashier-select option { color: #111; background: #fff; }
+
+    .nav-btn {
+        display: flex; align-items: center; gap: 6px;
+        padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2);
+        font-size: .78rem; font-weight: 700; cursor: pointer;
+        background: rgba(255,255,255,.1); color: #fff;
+        transition: background .18s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,.2); }
+    .nav-btn.amber { background: rgba(251,191,36,.15); border-color: rgba(251,191,36,.4); color: #fbbf24; }
+    .nav-btn.amber:hover { background: rgba(251,191,36,.25); }
+    .nav-btn.cyan  { background: rgba(34,211,238,.1); border-color: rgba(34,211,238,.3); color: #22d3ee; }
+    .nav-btn.cyan:hover  { background: rgba(34,211,238,.2); }
+
+    /* ══════════════════════════════════════
+       MAIN POS LAYOUT
+    ══════════════════════════════════════ */
+    .pos-layout {
+        display: flex;
+        height: calc(100vh - 56px);
+        overflow: hidden;
+    }
+
+    /* ══════════════════════════════════════
+       LEFT — CART PANEL
+    ══════════════════════════════════════ */
+    .cart-panel {
+        width: 400px; min-width: 340px;
+        background: #fff;
+        display: flex; flex-direction: column;
+        border-right: 1px solid #e5e7eb;
+        box-shadow: 2px 0 12px rgba(0,0,0,0.05);
+    }
+
+    /* Cart Controls */
+    .cart-controls {
+        padding: 12px 14px 10px;
+        border-bottom: 1px solid #f3f4f6;
+        background: #fafbfc;
+    }
+    .cart-select {
+        width: 100%; border: 1.5px solid #e5e7eb; border-radius: 9px;
+        padding: 8px 12px; font-size: .82rem; color: #374151;
+        background: #fff; margin-bottom: 8px; font-weight: 500;
+    }
+    .cart-select:focus { border-color: #6366f1; outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+
+    .loyalty-badge {
+        display: none;
+        background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+        border: 1px solid #c4b5fd; border-radius: 8px;
+        padding: 6px 10px; font-size: .75rem; font-weight: 700; color: #5b21b6;
+    }
+    .loyalty-badge i { color: #7c3aed; }
+
+    /* Cart Table */
+    .cart-body { flex: 1; overflow-y: auto; padding: 0; }
+    .cart-body::-webkit-scrollbar { width: 4px; }
+    .cart-body::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+
+    .cart-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .cart-table thead th {
+        position: sticky; top: 0; z-index: 1;
+        background: #f8fafc; padding: 8px 10px;
+        font-size: .68rem; font-weight: 700; color: #9ca3af;
+        text-transform: uppercase; letter-spacing: .7px;
+        border-bottom: 1px solid #f0f2f7;
+    }
+    .cart-table tbody tr { border-bottom: 1px solid #f9fafb; transition: background .12s; }
+    .cart-table tbody tr:hover { background: #fafbff; }
+    .cart-table td { padding: 8px 10px; vertical-align: middle; }
+
+    .cart-item-name { font-weight: 600; color: #111827; font-size: .82rem; }
+    .cart-item-code { font-size: .68rem; color: #9ca3af; }
+    .cart-item-price { font-weight: 700; color: #374151; text-align: right; }
+    .cart-item-total { font-weight: 800; color: #111827; text-align: right; }
+
+    .qty-box {
+        width: 64px; border: 1.5px solid #e5e7eb; border-radius: 7px;
+        padding: 5px 6px; text-align: center; font-weight: 700; font-size: .85rem;
+        color: #111827; background: #fff;
+        transition: border-color .15s;
+    }
+    .qty-box:focus { border-color: #6366f1; outline: none; }
+
+    .btn-remove {
+        background: none; border: none; color: #d1d5db; cursor: pointer;
+        padding: 4px 6px; border-radius: 6px; transition: all .15s;
+        font-size: .85rem;
+    }
+    .btn-remove:hover { color: #ef4444; background: #fee2e2; }
+
+    /* Empty state */
+    .cart-empty {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        height: 100%; padding: 40px 20px; text-align: center;
+    }
+    .cart-empty-icon {
+        width: 80px; height: 80px; border-radius: 24px;
+        background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.8rem; color: #8b5cf6; margin-bottom: 16px;
+    }
+    .cart-empty h5 { color: #374151; font-weight: 700; margin: 0 0 4px; }
+    .cart-empty p  { color: #9ca3af; font-size: .82rem; margin: 0; }
+
+    /* Cart Footer */
+    .cart-footer {
+        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+        padding: 16px 18px 14px;
+    }
+    .cart-total-row {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 12px;
+    }
+    .cart-total-label { color: rgba(255,255,255,.6); font-size: .82rem; font-weight: 600; }
+    .cart-total-amount { color: #fff; font-size: 1.6rem; font-weight: 800; letter-spacing: -.5px; }
+    .btn-checkout-pos {
+        width: 100%; padding: 14px; border-radius: 12px; border: none; cursor: pointer;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: #fff; font-size: 1rem; font-weight: 800; letter-spacing: .5px;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        box-shadow: 0 4px 16px rgba(16,185,129,.4);
+        transition: transform .15s, opacity .15s;
+    }
+    .btn-checkout-pos:hover { transform: translateY(-1px); opacity: .95; }
+    .btn-checkout-pos:active { transform: scale(.98); }
+
+    /* ══════════════════════════════════════
+       RIGHT — CATALOG PANEL
+    ══════════════════════════════════════ */
+    .catalog-panel {
+        flex: 1; display: flex; flex-direction: column;
+        background: #f1f3f8; overflow: hidden;
+    }
+
+    /* Search bar */
+    .search-bar {
+        padding: 14px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e5e7eb;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .search-wrap {
+        position: relative;
+    }
+    .search-icon {
+        position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+        color: #6366f1; font-size: 1.1rem; pointer-events: none;
+    }
+    .search-in {
+        width: 100%; padding: 12px 20px 12px 44px;
+        border: 2px solid #e5e7eb; border-radius: 12px;
+        font-size: .95rem; color: #111827; background: #fafbfc;
+        transition: border-color .2s, box-shadow .2s;
+        font-weight: 500;
+    }
+    .search-in:focus { border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,.12); outline: none; background: #fff; }
+    .search-in::placeholder { color: #9ca3af; font-weight: 400; }
+
+    /* Product grid */
+    .product-grid-wrap {
+        flex: 1; overflow-y: auto; padding: 18px 20px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 14px;
+        align-content: start;
+    }
+    .product-grid-wrap::-webkit-scrollbar { width: 4px; }
+    .product-grid-wrap::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+
+    /* Product card */
+    .pcard {
+        background: #fff; border-radius: 14px;
+        border: 1.5px solid #f0f2f7;
+        padding: 14px 10px 12px;
+        display: flex; flex-direction: column; align-items: center;
+        cursor: pointer; text-align: center; user-select: none;
+        transition: transform .18s, box-shadow .18s, border-color .18s;
+        box-shadow: 0 2px 8px rgba(0,0,0,.04);
+        position: relative; overflow: hidden;
+    }
+    .pcard::before {
+        content: ''; position: absolute; top: 0; left: 0; right: 0;
+        height: 3px; background: var(--pcard-accent, #6366f1); opacity: 0;
+        transition: opacity .18s;
+    }
+    .pcard:hover { transform: translateY(-4px); box-shadow: 0 10px 28px rgba(0,0,0,.1); border-color: #c7d2fe; }
+    .pcard:hover::before { opacity: 1; }
+    .pcard:active { transform: scale(.96); box-shadow: none; }
+
+    .pcard-img {
+        width: 58px; height: 58px; border-radius: 50%; object-fit: cover;
+        margin-bottom: 8px; border: 2px solid #f0f2f7;
+    }
+    .pcard-avatar {
+        width: 58px; height: 58px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 1rem; color: #fff;
+        margin-bottom: 8px; flex-shrink: 0;
+    }
+    .pcard-name {
+        font-weight: 700; font-size: .78rem; color: #1f2937;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        overflow: hidden; line-height: 1.35; margin-bottom: 6px;
+    }
+    .pcard-price {
+        font-weight: 800; font-size: .92rem; color: #059669;
+        background: #d1fae5; padding: 2px 10px; border-radius: 20px;
+        display: inline-block;
+    }
+
+    /* No products */
+    .no-products {
+        grid-column: 1 / -1;
+        display: flex; flex-direction: column; align-items: center;
+        padding: 60px 20px; text-align: center;
+    }
+    .no-products i { font-size: 3rem; color: #d1d5db; margin-bottom: 12px; }
+    .no-products p { color: #9ca3af; font-size: .9rem; }
+
+    /* ══════════════════════════════════════
+       CHECKOUT MODAL
+    ══════════════════════════════════════ */
+    .modal-checkout .modal-dialog { max-width: 860px; }
+    .modal-checkout .modal-content {
+        border: none; border-radius: 20px;
+        box-shadow: 0 24px 64px rgba(0,0,0,.2); overflow: hidden;
+    }
+    .modal-checkout .modal-header {
+        background: linear-gradient(135deg, #312e81, #4338ca);
+        padding: 18px 24px; border: none;
+    }
+    .modal-checkout .modal-title { color: #fff; font-weight: 800; font-size: 1.05rem; }
+    .modal-checkout .close { color: rgba(255,255,255,.7); opacity: 1; font-size: 1.5rem; }
+    .modal-checkout .close:hover { color: #fff; }
+
+    .modal-checkout .modal-body { padding: 24px; background: #f8fafc; }
+
+    /* Section label */
+    .sec-label {
+        font-size: .68rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 1px; color: #9ca3af; margin-bottom: 12px;
+        display: flex; align-items: center; gap: 7px;
+    }
+    .sec-label::after { content: ''; flex: 1; height: 1px; background: #e5e7eb; }
+    .sec-label i { color: #6366f1; }
+
+    /* form controls in modal */
+    .mo-input {
+        width: 100%; border: 1.5px solid #e5e7eb; border-radius: 10px;
+        padding: 10px 14px; font-size: .88rem; color: #111827;
+        background: #fff; font-weight: 500;
+        transition: border-color .18s;
+    }
+    .mo-input:focus { border-color: #6366f1; outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+    .mo-input-lg { padding: 12px 14px; font-size: 1rem; font-weight: 700; }
+
+    .mo-label { font-size: .75rem; font-weight: 700; color: #374151; margin-bottom: 5px; display: block; }
+
+    /* input-group style */
+    .mo-group { display: flex; }
+    .mo-group .mo-input { border-radius: 10px 0 0 10px; }
+    .mo-group .mo-append {
+        padding: 0 14px; border: 1.5px solid #e5e7eb; border-left: none;
+        border-radius: 0 10px 10px 0; background: #f3f4f6;
+        display: flex; align-items: center; cursor: pointer;
+        color: #6366f1; font-weight: 700; transition: background .15s;
+    }
+    .mo-group .mo-append:hover { background: #ede9fe; }
+
+    /* Loyalty card */
+    .loyalty-card {
+        background: linear-gradient(135deg, #ede9fe, #f5f3ff);
+        border: 1.5px solid #c4b5fd; border-radius: 14px; padding: 14px 16px;
+        margin-bottom: 16px;
+    }
+    .loyalty-card-row { display: flex; align-items: center; justify-content: space-between; }
+    .lc-pts  { font-weight: 800; font-size: 1.1rem; color: #5b21b6; }
+    .lc-tier { font-size: .75rem; font-weight: 700; color: #7c3aed;
+               background: #ddd6fe; padding: 2px 10px; border-radius: 20px; }
+    .btn-chkpts {
+        padding: 6px 14px; border-radius: 8px; border: none; cursor: pointer;
+        background: #6366f1; color: #fff; font-size: .75rem; font-weight: 700;
+        transition: background .15s;
+    }
+    .btn-chkpts:hover { background: #4f46e5; }
+
+    /* Loyalty redeem block */
+    .loyalty-redeem-wrap {
+        background: #fff; border: 1.5px solid #e5e7eb; border-radius: 12px; padding: 14px;
+        margin-top: 10px;
+    }
+    .lrw-avail { font-size: .78rem; font-weight: 600; color: #059669; }
+    .lrw-hint  { font-size: .73rem; color: #9ca3af; margin-top: 4px; }
+
+    /* Summary box */
+    .summary-card {
+        background: linear-gradient(135deg, #1e1b4b, #312e81);
+        border-radius: 16px; padding: 20px;
+        color: #fff; margin-bottom: 16px;
+    }
+    .summary-grand-label { font-size: .72rem; font-weight: 700; color: rgba(255,255,255,.55); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .summary-grand-amt   { font-size: 2.6rem; font-weight: 900; color: #fff; letter-spacing: -1px; line-height: 1; margin-bottom: 16px; }
+    .summary-line { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.1); }
+    .summary-line-label { font-size: .78rem; color: rgba(255,255,255,.55); }
+    .summary-line-val   { font-size: .82rem; font-weight: 700; color: rgba(255,255,255,.9); }
+    .summary-line-val.red { color: #fca5a5; }
+    .summary-line-val.green { color: #6ee7b7; }
+
+    /* Change box */
+    .change-card {
+        background: #f0fdf4; border: 1.5px solid #bbf7d0;
+        border-radius: 14px; padding: 16px; text-align: center;
+    }
+    .change-label { font-size: .72rem; font-weight: 700; color: #065f46; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .change-amt   { font-size: 2rem; font-weight: 900; color: #059669; }
+
+    /* Modal footer */
+    .modal-checkout .modal-footer {
+        background: #fff; border-top: 1px solid #f0f2f7; padding: 16px 24px;
+    }
+    .btn-cancel-sale {
+        padding: 11px 24px; border-radius: 10px; border: 1.5px solid #e5e7eb;
+        background: #fff; color: #6b7280; font-weight: 700; font-size: .88rem;
+        cursor: pointer; transition: all .15s;
+    }
+    .btn-cancel-sale:hover { border-color: #d1d5db; background: #f9fafb; }
+    .btn-confirm-sale {
+        padding: 12px 36px; border-radius: 10px; border: none; cursor: pointer;
+        background: linear-gradient(135deg, #059669, #10b981);
+        color: #fff; font-weight: 800; font-size: .95rem;
+        box-shadow: 0 4px 14px rgba(16,185,129,.4);
+        display: flex; align-items: center; gap: 8px;
+        transition: transform .15s, opacity .15s;
+    }
+    .btn-confirm-sale:hover { transform: translateY(-1px); opacity: .92; }
+
+    /* Held Sales modal */
+    #heldSalesModal .modal-content { border-radius: 16px; border: none; }
+    #heldSalesModal .modal-header { background: linear-gradient(135deg, #0c4a6e, #0369a1); border: none; }
+    .held-item {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px 18px; border-bottom: 1px solid #f3f4f6;
+        transition: background .12s;
+    }
+    .held-item:hover { background: #f8fafc; }
+    .held-item-title { font-weight: 700; color: #111827; font-size: .88rem; }
+    .held-item-sub   { font-size: .74rem; color: #9ca3af; margin-top: 2px; }
+    .btn-resume { padding: 6px 14px; border-radius: 8px; border: none; cursor: pointer; background: #6366f1; color: #fff; font-size: .78rem; font-weight: 700; margin-right: 6px; }
+    .btn-del    { padding: 6px 10px; border-radius: 8px; border: none; cursor: pointer; background: #fee2e2; color: #ef4444; font-size: .78rem; }
+</style>
+
+<!-- ══ TOP NAVBAR ══ -->
+<div class="pos-topbar">
+    <div class="pos-brand">
+        <div class="pos-brand-icon"><i class="fas fa-store"></i></div>
+        <div>
+            <div class="pos-brand-name">Retail POS</div>
+            <div class="pos-brand-sub">Point of Sale Terminal</div>
+        </div>
+    </div>
+    <div class="pos-nav-right">
+        <div class="pos-cashier-wrap">
+            <span class="pos-cashier-label">Cashier</span>
+            <select id="CashierId" class="pos-cashier-select">
+                @foreach(var user in cashiers) {
+                    <option value="@user.UserId" class="text-dark" selected="@(Model.CreatedBy == user.UserId)">@user.Username</option>
+                }
+            </select>
+        </div>
+        <button class="nav-btn amber" onclick="holdCurrentSale()">
+            <i class="fas fa-pause-circle"></i> Hold <kbd style="font-size:.65rem; opacity:.7;">F4</kbd>
+        </button>
+        <button class="nav-btn cyan" onclick="showHeldSales()">
+            <i class="fas fa-layer-group"></i> Held Sales
+        </button>
+    </div>
+</div>
+
+<!-- ══ POS LAYOUT ══ -->
+<div class="pos-layout">
+
+    <!-- ══ LEFT: CART PANEL ══ -->
+    <div class="cart-panel">
+        <!-- Controls -->
+        <div class="cart-controls">
+            <select id="LocationId" class="cart-select" required>
+                @foreach(var loc in locations) {
+                    <option value="@loc.LocationId" selected="@(Model.LocationId == loc.LocationId)">
+                        📍 @loc.LocationName
+                    </option>
+                }
+            </select>
+            <select id="CustomerId" class="cart-select">
+                @foreach (var group in customerGroups) {
+                    <option value="@group.CustomerGroupId">👥 @group.GroupName</option>
+                }
+            </select>
+            @if(isLoyaltyAllowed) {
+                <div id="loyaltyBalanceBadge" class="loyalty-badge">
+                    <i class="fas fa-coins mr-1"></i>
+                    <span id="loyaltyBalanceText"></span>
+                </div>
+            }
+        </div>
+
+        <!-- Cart Body -->
+        <div class="cart-body" id="cartContainer">
+            <div id="emptyCartMessage" class="cart-empty">
+                <div class="cart-empty-icon"><i class="fas fa-shopping-cart"></i></div>
+                <h5>Cart is empty</h5>
+                <p>Scan a barcode or tap a product to add it</p>
+            </div>
+            <table class="cart-table" id="cartTable" style="display:none;">
+                <thead>
+                    <tr>
+                        <th style="width:42%">Item</th>
+                        <th style="width:15%; text-align:right;">Price</th>
+                        <th style="width:18%; text-align:center;">Qty</th>
+                        <th style="width:18%; text-align:right;">Total</th>
+                        <th style="width:7%;"></th>
+                    </tr>
+                </thead>
+                <tbody id="cartBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Cart Footer -->
+        <div class="cart-footer">
+            <div class="cart-total-row">
+                <span class="cart-total-label">Subtotal</span>
+                <span class="cart-total-amount" id="cartSubtotalDisplay">0.00</span>
+            </div>
+            <button class="btn-checkout-pos" onclick="openCheckoutModal()">
+                <i class="fas fa-cash-register"></i>
+                CHECKOUT
+                <kbd style="font-size:.65rem; background:rgba(255,255,255,.2); border-radius:4px; padding:2px 5px;">F8</kbd>
+            </button>
+        </div>
+    </div>
+
+    <!-- ══ RIGHT: CATALOG PANEL ══ -->
+    <div class="catalog-panel">
+        <!-- Search -->
+        <div class="search-bar">
+            <div class="search-wrap">
+                <i class="fas fa-barcode search-icon"></i>
+                <input type="text" id="searchInput" class="search-in"
+                       placeholder="Scan barcode or search by product name (F2)..."
+                       autocomplete="off" autofocus />
+            </div>
+        </div>
+
+        <!-- Product Grid -->
+        <div class="product-grid-wrap" id="productGrid">
+            <!-- Rendered by JS -->
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     CHECKOUT MODAL
+══════════════════════════════════════ -->
+<div class="modal fade modal-checkout" id="checkoutModal" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <!-- Header -->
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-cash-register mr-2"></i> Complete Sale
+                </h5>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <!-- Body -->
+            <div class="modal-body">
+                <div class="row">
+                    <!-- LEFT COL: Customer + Adjustments + Payment -->
+                    <div class="col-md-7" style="padding-right: 20px; border-right: 1px solid #e5e7eb;">
+
+                        <!-- Customer -->
+                        <div class="sec-label"><i class="fas fa-user"></i> Customer Info</div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="mo-label">Phone Number</label>
+                                <div class="mo-group">
+                                    <input type="text" id="modalCustomerPhone" class="mo-input" placeholder="03xx-xxxxxxx" />
+                                    <span class="mo-append" onclick="modalFetchCustomer()"><i class="fas fa-search"></i></span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <label class="mo-label">Customer Name</label>
+                                <input type="text" id="modalCustomerName" class="mo-input" placeholder="Walk-in Customer" />
+                            </div>
+                        </div>
+
+                        <!-- Loyalty -->
+                        <div id="modalLoyaltySection" style="display:none;">
+                            <div class="loyalty-card">
+                                <div class="loyalty-card-row">
+                                    <div>
+                                        <div style="font-size:.72rem; color:#7c3aed; font-weight:700; text-transform:uppercase; letter-spacing:.7px; margin-bottom:2px;">Loyalty Balance</div>
+                                        <div class="lc-pts"><i class="fas fa-coins mr-1" style="font-size:.9rem;"></i><span id="modalLoyaltyBalanceBadge">0 Pts</span></div>
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <span class="lc-tier" id="modalCustomerTier">Standard</span>
+                                        <button type="button" class="btn-chkpts" onclick="checkLoyaltyPoints()">
+                                            <i class="fas fa-gift mr-1"></i> Check
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if(isLoyaltyAllowed) {
+                            <div id="loyaltyPointsSection" style="display:none;">
+                                <div class="loyalty-redeem-wrap mb-3">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <label class="mo-label" style="color:#059669;"><i class="fas fa-coins mr-1"></i> Available Points</label>
+                                            <input type="number" id="modalLoyaltyAvailable" class="mo-input mo-input-lg" readonly
+                                                   style="background:#f0fdf4; border-color:#6ee7b7; color:#065f46;" />
+                                            <div class="lrw-hint">1 point = Rs. 1 discount</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="mo-label" style="color:#6366f1;"><i class="fas fa-exchange-alt mr-1"></i> Points to Redeem</label>
+                                            <div class="mo-group">
+                                                <input type="number" id="modalLoyaltyPoints" class="mo-input" value="0" min="0"
+                                                       onkeyup="validateAndCalculate()" onchange="validateAndCalculate()" />
+                                                <span class="mo-append" onclick="redeemAllPoints()" title="Redeem all">
+                                                    <i class="fas fa-check-double"></i>
+                                                </span>
+                                            </div>
+                                            <div class="lrw-hint" id="loyaltyRedeemHint"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="loyaltyPointsHidden" style="display:none;">
+                                <input type="hidden" id="modalLoyaltyPointsPlaceholder" value="0" />
+                            </div>
+                        } else {
+                            <input type="hidden" id="modalLoyaltyPoints" value="0" />
+                        }
+
+                        <!-- Adjustments -->
+                        <div class="sec-label"><i class="fas fa-sliders-h"></i> Adjustments</div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="mo-label">Discount (%)</label>
+                                <input type="number" id="modalDiscountPercent" class="mo-input mo-input-lg" value="0" min="0" max="100"
+                                       onkeyup="calculateCheckout()" onchange="calculateCheckout()" />
+                            </div>
+                            <div class="col-6">
+                                <label class="mo-label">Tax (%)</label>
+                                <input type="number" id="modalTaxPercent" class="mo-input mo-input-lg" value="0" min="0" max="100"
+                                       onkeyup="calculateCheckout()" onchange="calculateCheckout()" />
+                            </div>
+                        </div>
+
+                        <!-- Payment -->
+                        <div class="sec-label"><i class="fas fa-wallet"></i> Payment</div>
+                        <div class="row">
+                            <div class="col-6">
+                                <label class="mo-label">Payment Method</label>
+                                <select id="modalPaymentStatus" class="mo-input" style="cursor:pointer;">
+                                    <option value="Paid_Cash">💵 Cash</option>
+                                    <option value="Paid_Card">💳 Credit / Debit Card</option>
+                                    <option value="Unpaid">📋 Unpaid (Credit)</option>
+                                </select>
+                            </div>
+                            <div class="col-6" id="tenderedDiv">
+                                <label class="mo-label">Amount Tendered</label>
+                                <input type="number" id="modalTendered" class="mo-input mo-input-lg"
+                                       style="color:#059669; font-size:1.1rem;"
+                                       onkeyup="calculateChange()" onchange="calculateChange()" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COL: Summary -->
+                    <div class="col-md-5" style="padding-left: 20px; display:flex; flex-direction:column; gap:14px;">
+                        <div class="summary-card">
+                            <div class="summary-grand-label">Grand Total</div>
+                            <div class="summary-grand-amt" id="modalGrandTotalDisplay">0.00</div>
+                            <div class="summary-line">
+                                <span class="summary-line-label">Subtotal</span>
+                                <span class="summary-line-val" id="modalSubtotalDisplay">0.00</span>
+                            </div>
+                            <div class="summary-line">
+                                <span class="summary-line-label">Discount + Loyalty</span>
+                                <span class="summary-line-val red" id="modalDiscountDisplay">-0.00</span>
+                            </div>
+                            <div class="summary-line">
+                                <span class="summary-line-label">Tax</span>
+                                <span class="summary-line-val green" id="modalTaxDisplay">+0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="change-card" id="changeBox">
+                            <div class="change-label">Change Due</div>
+                            <div class="change-amt" id="modalChangeDue">0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn-cancel-sale" data-dismiss="modal">
+                    <i class="fas fa-times mr-1"></i> Cancel (Esc)
+                </button>
+                <button type="button" class="btn-confirm-sale" onclick="confirmSale()" id="btnConfirmSale">
+                    <i class="fas fa-check-circle"></i> CONFIRM SALE
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ HELD SALES MODAL ══ -->
+<div class="modal fade" id="heldSalesModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-radius:16px; border:none;">
+            <div class="modal-header" style="background:linear-gradient(135deg,#0c4a6e,#0369a1); border:none;">
+                <h5 class="modal-title text-white font-weight-bold">
+                    <i class="fas fa-layer-group mr-2"></i> Held Sales
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body p-0" id="heldSalesList"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const catalog = @Html.Raw(productsJson);
+    let cart = [];
+    let subtotal = 0;
+
+    // ─── INIT ───
+    $(document).ready(function () {
+        renderCatalog(catalog);
+        $('#searchInput').focus();
+
+        $('#searchInput').on('input', function () {
+            const term = $(this).val().toLowerCase().trim();
+            const exactMatch = catalog.find(p => p.Barcode && p.Barcode.toLowerCase() === term);
+            if (exactMatch && term.length > 3) {
+                setTimeout(() => {
+                    if ($('#searchInput').val().toLowerCase().trim() === term) {
+                        addToCart(exactMatch.ProductId);
+                        $('#searchInput').val('').focus();
+                        renderCatalog(catalog);
+                    }
+                }, 100);
+                return;
+            }
+            const filtered = catalog.filter(p =>
+                p.ProductName.toLowerCase().includes(term) ||
+                (p.Barcode && p.Barcode.toLowerCase().includes(term))
+            );
+            renderCatalog(filtered);
+        });
+
+        $('#modalPaymentStatus').change(function () {
+            if ($(this).val() === 'Unpaid') { $('#tenderedDiv').hide(); $('#changeBox').hide(); }
+            else { $('#tenderedDiv').show(); $('#changeBox').show(); calculateChange(); }
+        });
+
+        $('#modalCustomerPhone').keypress(function (e) {
+            if (e.which == 13) { e.preventDefault(); modalFetchCustomer(); }
+        });
+    });
+
+    // ─── KEYBOARD SHORTCUTS ───
+    $(document).keydown(function (e) {
+        if (e.keyCode === 113) { e.preventDefault(); $('#searchInput').focus(); }
+        if (e.keyCode === 115) { e.preventDefault(); holdCurrentSale(); }
+        if (e.keyCode === 119) { e.preventDefault(); if (!$('#checkoutModal').hasClass('show')) openCheckoutModal(); }
+    });
+
+    // ─── CATALOG ───
+    function renderCatalog(products) {
+        const grid = $('#productGrid');
+        grid.empty();
+        if (products.length === 0) {
+            grid.append(`<div class="no-products"><i class="fas fa-search"></i><p>No products found</p></div>`);
+            return;
+        }
+        products.forEach(p => {
+            const price = p.SellingPrice || 0;
+            const hue = (p.ProductId * 137.508) % 360;
+            const words = p.ProductName.trim().split(/\s+/);
+            const initials = words.length >= 2
+                ? (words[0][0] + words[1][0]).toUpperCase()
+                : p.ProductName.substring(0, 2).toUpperCase();
+            const imgSrc = p.ImageUrl ? `/uploads/products/${p.ImageUrl}` : null;
+            const imgHtml = imgSrc
+                ? `<img class="pcard-img" src="${imgSrc}" alt="${p.ProductName}" onerror="this.outerHTML='<div class=\\'pcard-avatar\\' style=\\'background:linear-gradient(135deg,hsl(${hue},65%,55%),hsl(${hue+40},70%,45%))\\'>${initials}</div>'" />`
+                : `<div class="pcard-avatar" style="background:linear-gradient(135deg,hsl(${hue},65%,55%),hsl(${hue+40},70%,45%))">${initials}</div>`;
+
+            grid.append(`
+                <div class="pcard" style="--pcard-accent:hsl(${hue},65%,55%);" onclick="addToCart(${p.ProductId})">
+                    ${imgHtml}
+                    <div class="pcard-name" title="${p.ProductName}">${p.ProductName}</div>
+                    <div class="pcard-price">${price.toLocaleString('en-US', {minimumFractionDigits:2})}</div>
+                </div>
+            `);
+        });
+    }
+
+    // ─── CART ───
+    function addToCart(productId) {
+        const product = catalog.find(p => p.ProductId === productId);
+        if (!product) return;
+        const existing = cart.find(c => c.product.ProductId === productId);
+        if (existing) existing.qty++;
+        else cart.push({ product, qty: 1 });
+        renderCart();
+    }
+
+    function updateCartQty(productId, newQty) {
+        const item = cart.find(c => c.product.ProductId === productId);
+        if (item) {
+            item.qty = parseFloat(newQty) || 0;
+            if (item.qty <= 0) removeFromCart(productId);
+            else renderCart();
+        }
+    }
+
+    function removeFromCart(productId) {
+        cart = cart.filter(c => c.product.ProductId !== productId);
+        renderCart();
+        $('#searchInput').focus();
+    }
+
+    function renderCart() {
+        const tbody = $('#cartBody');
+        tbody.empty();
+        subtotal = 0;
+        if (cart.length === 0) {
+            $('#cartTable').hide();
+            $('#emptyCartMessage').show();
+            $('#cartSubtotalDisplay').text('0.00');
+            return;
+        }
+        $('#cartTable').show();
+        $('#emptyCartMessage').hide();
+        cart.forEach(item => {
+            const p = item.product;
+            const price = p.SellingPrice || 0;
+            const lineTotal = item.qty * price;
+            subtotal += lineTotal;
+            tbody.append(`
+                <tr>
+                    <td>
+                        <div class="cart-item-name">${p.ProductName}</div>
+                        <div class="cart-item-code">${p.Barcode || ''}</div>
+                    </td>
+                    <td class="cart-item-price">${price.toLocaleString('en-US',{minimumFractionDigits:2})}</td>
+                    <td style="text-align:center;">
+                        <input type="number" class="qty-box" value="${item.qty}" min="0.01" step="0.01"
+                               onchange="updateCartQty(${p.ProductId},this.value)"
+                               onkeyup="updateCartQty(${p.ProductId},this.value)"
+                               onclick="this.select()">
+                    </td>
+                    <td class="cart-item-total">${lineTotal.toLocaleString('en-US',{minimumFractionDigits:2})}</td>
+                    <td>
+                        <button class="btn-remove" onclick="removeFromCart(${p.ProductId})">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+        });
+        $('#cartSubtotalDisplay').text(subtotal.toLocaleString('en-US', {minimumFractionDigits: 2}));
+        document.getElementById('cartContainer').scrollTop = document.getElementById('cartContainer').scrollHeight;
+    }
+
+    // ─── LOYALTY STATE ───
+    let currentCustomerId = null;
+    let currentLoyaltyBalance = 0;
+    let currentMinPoints = 0;
+    let currentCanRedeem = false;
+
+    function modalFetchCustomer() {
+        const phone = $('#modalCustomerPhone').val().trim();
+        if (!phone) {
+            currentCustomerId = null; currentLoyaltyBalance = 0;
+            currentMinPoints = 0; currentCanRedeem = false;
+            $('#modalCustomerName').val('').prop('placeholder', 'Walk-in Customer');
+            $('#modalLoyaltySection').hide(); $('#loyaltyPointsSection').hide();
+            $('#modalLoyaltyPoints').val(0); $('#modalLoyaltyAvailable').val('');
+            calculateCheckout(); return;
+        }
+        $.get('/LoyaltySetup/GetCustomerByPhone', { phone }, function (res) {
+            if (res.success) {
+                currentCustomerId = res.customer.customerId;
+                currentLoyaltyBalance = res.balance;
+                currentMinPoints = res.minPoints;
+                currentCanRedeem = res.canRedeem;
+                $('#modalCustomerName').val(res.customer.customerName);
+                if (res.customer.customerGroupId) {
+                    $('#modalCustomerGroupId').val(res.customer.customerGroupId).prop('disabled', true);
+                } else {
+                    $('#modalCustomerGroupId').prop('disabled', false);
+                }
+                $('#modalLoyaltyBalanceBadge').text(`${res.balance} Pts`);
+                $('#modalCustomerTier').text(res.customer.loyaltyTier);
+                $('#modalLoyaltySection').show();
+                if (res.balance > 0) {
+                    $('#modalLoyaltyAvailable').val(res.balance);
+                    $('#modalLoyaltyPoints').val(0);
+                    $('#loyaltyPointsSection').show();
+                    if (res.canRedeem) {
+                        showRedeemInput();
+                        $('#loyaltyRedeemHint').text(`Max: ${res.balance} pts = Rs. ${res.balance} off`);
+                    } else {
+                        showRedeemLocked(res.balance, res.minPoints, res.pointsNeeded);
+                    }
+                } else {
+                    $('#loyaltyPointsSection').hide(); $('#modalLoyaltyPoints').val(0);
+                }
+                const statusMsg = res.canRedeem
+                    ? `${res.balance} pts — eligible to redeem!`
+                    : `${res.balance} pts — need ${res.pointsNeeded} more to unlock (min: ${res.minPoints} pts)`;
+                swal("Customer Found!", `${res.customer.customerName} (${res.customer.loyaltyTier})\n${statusMsg}`, "success");
+            } else {
+                currentCustomerId = null; currentLoyaltyBalance = 0;
+                currentMinPoints = 0; currentCanRedeem = false;
+                $('#modalLoyaltySection').hide(); $('#loyaltyPointsSection').hide();
+                $('#modalLoyaltyPoints').val(0); $('#modalLoyaltyAvailable').val('');
+                $('#modalCustomerName').val('').prop('placeholder', 'Enter name to register new customer');
+                swal("Not Found", "No customer found. Enter name to register.", "info");
+            }
+            calculateCheckout();
+        });
+    }
+
+    function checkLoyaltyPoints() {
+        if (!currentCustomerId) { swal("No Customer", "Search for a customer first.", "warning"); return; }
+        if (currentCanRedeem)
+            swal("Loyalty Points", `${currentLoyaltyBalance} pts available.\nEach point = Rs. 1 discount.`, "success");
+        else
+            swal("Loyalty Points", `${currentLoyaltyBalance} pts.\nMin required: ${currentMinPoints} pts.\nNeeds ${currentMinPoints - currentLoyaltyBalance} more.`, "info");
+    }
+
+    function showRedeemInput() {
+        $('#modalLoyaltyPoints').prop('disabled', false).closest('.mo-group').show();
+        $('#loyaltyLockedMsg').remove();
+    }
+
+    function showRedeemLocked(balance, minPoints, pointsNeeded) {
+        $('#modalLoyaltyPoints').val(0).prop('disabled', true);
+        $('#loyaltyRedeemHint').html(
+            `<span style="color:#f59e0b;"><i class="fas fa-lock mr-1"></i>Need <strong>${pointsNeeded} more pts</strong> to unlock (min: <strong>${minPoints}</strong>, have: <strong>${balance}</strong>)</span>`
+        );
+    }
+
+    function validateAndCalculate() {
+        if (!currentCanRedeem) return;
+        let pts = parseFloat($('#modalLoyaltyPoints').val()) || 0;
+        if (pts < 0) pts = 0;
+        if (pts > currentLoyaltyBalance) { pts = currentLoyaltyBalance; $('#modalLoyaltyPoints').val(pts); }
+        const remaining = currentLoyaltyBalance - pts;
+        $('#loyaltyRedeemHint').text(
+            pts > 0
+                ? `Rs. ${pts.toFixed(2)} off. ${remaining} pts remaining after.`
+                : `Max: ${currentLoyaltyBalance} pts = Rs. ${currentLoyaltyBalance} off`
+        );
+        calculateCheckout();
+    }
+
+    function redeemAllPoints() {
+        if (!currentCanRedeem || currentLoyaltyBalance <= 0) return;
+        $('#modalLoyaltyPoints').val(currentLoyaltyBalance);
+        validateAndCalculate();
+    }
+
+    // ─── HOLD SALE ───
+    function holdCurrentSale() {
+        if (cart.length === 0) { swal("Warning", "Cart is empty.", "warning"); return; }
+        const holdId = 'held_' + Date.now();
+        const holdData = {
+            id: holdId, date: new Date().toLocaleString(),
+            customer: $('#CustomerId').val(),
+            items: cart.map(c => ({ id: c.product.ProductId, qty: c.qty })),
+            total: subtotal
+        };
+        let held = JSON.parse(localStorage.getItem('posHeldSales') || '[]');
+        held.push(holdData);
+        localStorage.setItem('posHeldSales', JSON.stringify(held));
+        cart = []; $('#CustomerId').val(''); renderCart();
+        swal("Held!", "Sale placed on hold.", "success");
+        $('#searchInput').focus();
+    }
+
+    function showHeldSales() {
+        let held = JSON.parse(localStorage.getItem('posHeldSales') || '[]');
+        const list = $('#heldSalesList');
+        list.empty();
+        if (held.length === 0) {
+            list.append(`<div class="held-item"><div class="held-item-sub" style="text-align:center; width:100%;">No held sales.</div></div>`);
+        } else {
+            held.forEach(hs => {
+                list.append(`
+                    <div class="held-item">
+                        <div>
+                            <div class="held-item-title">Held at ${hs.date}</div>
+                            <div class="held-item-sub">${hs.items.length} items — Total: ${hs.total.toFixed(2)}</div>
+                        </div>
+                        <div>
+                            <button class="btn-resume" onclick="resumeSale('${hs.id}')"><i class="fas fa-play mr-1"></i>Resume</button>
+                            <button class="btn-del" onclick="deleteHeldSale('${hs.id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `);
+            });
+        }
+        $('#heldSalesModal').modal('show');
+    }
+
+    function resumeSale(id) {
+        if (cart.length > 0 && !confirm("Current cart has items. Replace it?")) return;
+        let held = JSON.parse(localStorage.getItem('posHeldSales') || '[]');
+        const sale = held.find(s => s.id === id);
+        if (sale) {
+            $('#CustomerId').val(sale.customer);
+            cart = [];
+            sale.items.forEach(i => {
+                const p = catalog.find(c => c.ProductId === i.id);
+                if (p) cart.push({ product: p, qty: i.qty });
+            });
+            renderCart();
+            deleteHeldSale(id);
+            $('#heldSalesModal').modal('hide');
+        }
+    }
+
+    function deleteHeldSale(id) {
+        let held = JSON.parse(localStorage.getItem('posHeldSales') || '[]');
+        held = held.filter(s => s.id !== id);
+        localStorage.setItem('posHeldSales', JSON.stringify(held));
+        showHeldSales();
+    }
+
+    // ─── CHECKOUT ───
+    function openCheckoutModal() {
+        if (cart.length === 0) { swal("Warning", "Add items to cart first.", "warning"); return; }
+        const mainPhone = $('#CustomerPhone').val() || '';
+        const mainCustomerId = $('#CustomerId').val() || '';
+        const mainCustomerName = $('#CustomerId option:selected').text() || '';
+        $('#modalCustomerPhone').val(mainPhone);
+        $('#modalDiscountPercent').val(0); $('#modalTaxPercent').val(0);
+        $('#modalLoyaltyPoints').val(0); $('#modalLoyaltyAvailable').val('');
+        $('#loyaltyPointsSection').hide();
+        $('#modalPaymentStatus').val('Paid_Cash').trigger('change');
+        if (mainCustomerId) {
+            currentCustomerId = parseInt(mainCustomerId);
+            $('#modalCustomerName').val(mainCustomerName === "Walk-in Customer" ? "" : mainCustomerName);
+            if (currentLoyaltyBalance > 0) {
+                $('#modalLoyaltyBalanceBadge').text(`${currentLoyaltyBalance} Pts`);
+                $('#modalCustomerTier').text('Standard');
+                $('#modalLoyaltySection').show();
+                $('#modalLoyaltyAvailable').val(currentLoyaltyBalance);
+                $('#loyaltyPointsSection').show();
+                if (currentCanRedeem) {
+                    showRedeemInput();
+                    $('#loyaltyRedeemHint').text(`Max: ${currentLoyaltyBalance} pts = Rs. ${currentLoyaltyBalance} off`);
+                } else {
+                    showRedeemLocked(currentLoyaltyBalance, currentMinPoints, currentMinPoints - currentLoyaltyBalance);
+                }
+            } else {
+                $('#modalLoyaltySection').hide(); $('#loyaltyPointsSection').hide();
+                $('#modalLoyaltyPoints').prop('disabled', true);
+            }
+        } else {
+            currentCustomerId = null; currentLoyaltyBalance = 0;
+            currentMinPoints = 0; currentCanRedeem = false;
+            $('#modalCustomerName').val('');
+            $('#modalLoyaltySection').hide(); $('#loyaltyPointsSection').hide();
+            $('#modalLoyaltyPoints').prop('disabled', true);
+        }
+        calculateCheckout();
+        $('#checkoutModal').modal('show').on('shown.bs.modal', function () {
+            if (!mainPhone) $('#modalCustomerPhone').focus();
+            else $('#modalTendered').focus().select();
+        });
+    }
+
+    let finalCheckoutAmount = 0;
+
+    function calculateCheckout() {
+        $('#modalSubtotalDisplay').text(subtotal.toLocaleString('en-US', {minimumFractionDigits: 2}));
+        const discPercent = parseFloat($('#modalDiscountPercent').val()) || 0;
+        const taxPercent  = parseFloat($('#modalTaxPercent').val()) || 0;
+        let loyaltyPts    = parseFloat($('#modalLoyaltyPoints').val()) || 0;
+        if (loyaltyPts > currentLoyaltyBalance) {
+            loyaltyPts = currentLoyaltyBalance;
+            $('#modalLoyaltyPoints').val(loyaltyPts);
+            swal("Invalid", "Cannot redeem more than available balance.", "warning");
+        }
+        const loyaltyDiscount = loyaltyPts;
+        const percentDisc     = (subtotal * discPercent) / 100;
+        const totalDiscount   = percentDisc + loyaltyDiscount;
+        const taxAmount       = (subtotal * taxPercent) / 100;
+        finalCheckoutAmount   = Math.max(0, subtotal - totalDiscount + taxAmount);
+        $('#modalDiscountDisplay').text('-' + totalDiscount.toLocaleString('en-US', {minimumFractionDigits:2}));
+        $('#modalTaxDisplay').text('+' + taxAmount.toLocaleString('en-US', {minimumFractionDigits:2}));
+        $('#modalGrandTotalDisplay').text(finalCheckoutAmount.toLocaleString('en-US', {minimumFractionDigits:2}));
+        if (!$('#modalTendered').val()) $('#modalTendered').val(finalCheckoutAmount.toFixed(2));
+        calculateChange();
+    }
+
+    function calculateChange() {
+        if ($('#modalPaymentStatus').val() === 'Unpaid') return;
+        const tendered = parseFloat($('#modalTendered').val()) || 0;
+        const change   = tendered - finalCheckoutAmount;
+        const el = $('#modalChangeDue');
+        el.text(change >= 0 ? change.toLocaleString('en-US', {minimumFractionDigits:2}) : '0.00');
+        el.closest('.change-card').css('border-color', change < 0 ? '#fca5a5' : '#bbf7d0');
+        el.css('color', change < 0 ? '#ef4444' : '#059669');
+    }
+
+    function confirmSale() {
+        const tendered = parseFloat($('#modalTendered').val()) || 0;
+        const paymentMethod = $('#modalPaymentStatus').val();
+        if (paymentMethod !== 'Unpaid' && tendered < finalCheckoutAmount) {
+            swal("Error", "Amount tendered cannot be less than Grand Total.", "error");
+            $('#modalTendered').focus().select(); return;
+        }
+        const phone = $('#modalCustomerPhone').val().trim();
+        const name  = $('#modalCustomerName').val().trim();
+
+        const proceedWithSale = function () {
+            const btn = $('#btnConfirmSale');
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-2"></i> PROCESSING...');
+            const details = cart.map(item => ({
+                ProductId: item.product.ProductId, Quantity: item.qty, UnitPrice: 0, LineTotal: 0
+            }));
+            const discPercent    = parseFloat($('#modalDiscountPercent').val()) || 0;
+            const taxPercent     = parseFloat($('#modalTaxPercent').val()) || 0;
+            const loyaltyPts     = parseFloat($('#modalLoyaltyPoints').val()) || 0;
+            const percentDisc    = (subtotal * discPercent) / 100;
+            const totalDiscount  = percentDisc + loyaltyPts;
+            const taxAmount      = (subtotal * taxPercent) / 100;
+            const model = {
+                SaleId: 0, SaleNumber: "AUTO", SaleDate: new Date().toISOString(),
+                LocationId: parseInt($('#LocationId').val()),
+                CustomerId: currentCustomerId,
+                CreatedBy: parseInt($('#CashierId').val()),
+                Status: "Completed",
+                PaymentStatus: paymentMethod === "Unpaid" ? "Unpaid" : "Paid",
+                SubTotal: subtotal, DiscountAmount: totalDiscount,
+                TaxAmount: taxAmount, TotalAmount: finalCheckoutAmount,
+                SaleDetails: details,
+                Notes: loyaltyPts > 0 ? "Points Redeemed: " + loyaltyPts : ""
+            };
+            $.ajax({
+                url: '@Url.Action("UpsertSale","Inventory")',
+                type: 'POST', contentType: 'application/json',
+                data: JSON.stringify(model),
+                success: function (res) {
+                    if (res.success) {
+                        $('#checkoutModal').modal('hide');
+                        swal("Success", "Sale completed successfully!", "success");
+                        cart = []; currentCustomerId = null; currentLoyaltyBalance = 0;
+                        $('#modalCustomerPhone').val(''); $('#modalCustomerName').val('');
+                        $('#modalLoyaltySection').hide();
+                        $('#CustomerPhone').val(''); $('#CustomerId').val('');
+                        $('#loyaltyBalanceBadge').hide();
+                        renderCart(); $('#searchInput').val('').focus();
+                        btn.prop('disabled', false).html('<i class="fas fa-check-circle mr-1"></i> CONFIRM SALE');
+                    } else {
+                        swal("Error", res.message, "error");
+                        btn.prop('disabled', false).html('<i class="fas fa-check-circle mr-1"></i> CONFIRM SALE');
+                    }
+                },
+                error: function (xhr) {
+                    const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : "A critical error occurred.";
+                    swal("Error", msg, "error");
+                    btn.prop('disabled', false).html('<i class="fas fa-check-circle mr-1"></i> CONFIRM SALE');
+                }
+            });
+        };
+
+        if (phone && !currentCustomerId) {
+            if (!name) { swal("Name Required", "Enter customer name to register.", "warning"); return; }
+            const customerGroupId = $('#modalCustomerGroupId').val();
+            $.post('/LoyaltySetup/CreateCustomer', { name, phone, customerGroupId }, function (res) {
+                if (res.success) { currentCustomerId = res.customerId; proceedWithSale(); }
+                else swal("Registration Failed", res.message || "Could not register customer.", "error");
+            }).fail(() => swal("Error", "Could not connect to server.", "error"));
+        } else {
+            proceedWithSale();
+        }
+    }
+</script>
+}

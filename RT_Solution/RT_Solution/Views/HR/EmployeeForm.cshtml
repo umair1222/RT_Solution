@@ -1,0 +1,220 @@
+@model DataBaseLayer.Models.Employee
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = (Model.EmployeeId > 0 ? "Edit Employee" : "New Employee");
+    var locations = ViewBag.Locations as IEnumerable<DataBaseLayer.Models.Location>;
+    var managers = ViewBag.Managers as IEnumerable<DataBaseLayer.Models.Employee>;
+}
+
+<style>
+    .form-card { border: none; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.05); }
+    .section-title { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #a0aec0; margin-bottom: 20px; }
+    .form-group label { font-weight: 600; color: #4a5568; font-size: 0.85rem; }
+    .form-control { border-radius: 8px; border: 1.5px solid #e2e8f0; padding: 10px 15px; font-size: 0.9rem; }
+    .form-control:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex align-items-center mb-4">
+        <a href="@Url.Action("Employees")" class="btn btn-light rounded-circle mr-3" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <h2 class="font-weight-bold text-gray-800 mb-0">@(Model.EmployeeId > 0 ? "Edit Profile" : "Register Employee")</h2>
+    </div>
+
+    <form id="employeeForm">
+        <input type="hidden" name="EmployeeId" value="@Model.EmployeeId" />
+        <input type="hidden" name="EmployeeCode" value="@Model.EmployeeCode" />
+        <input type="hidden" name="CreatedAt" value="@Model.CreatedAt" />
+
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Personal Info -->
+                <div class="card form-card mb-4">
+                    <div class="card-body p-4">
+                        <div class="section-title"><i class="fas fa-user mr-2"></i>Personal Information</div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>First Name</label>
+                                <input type="text" name="FirstName" class="form-control" value="@Model.FirstName" required />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>Last Name</label>
+                                <input type="text" name="LastName" class="form-control" value="@Model.LastName" required />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>Email Address</label>
+                                <input type="email" name="Email" class="form-control" value="@Model.Email" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>Phone Number</label>
+                                <input type="text" name="PhoneNumber" class="form-control" value="@Model.PhoneNumber" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>Date of Birth</label>
+                                <input type="date" name="DateOfBirth" class="form-control" value="@(Model.DateOfBirth?.ToString("yyyy-MM-dd"))" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>Gender</label>
+                                <select name="Gender" class="form-control">
+                                    <option value="">Select Gender</option>
+                                    <option value="Male" selected="@(Model.Gender == "Male")">Male</option>
+                                    <option value="Female" selected="@(Model.Gender == "Female")">Female</option>
+                                    <option value="Other" selected="@(Model.Gender == "Other")">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Home Address</label>
+                            <textarea name="Address" class="form-control" rows="2">@Model.Address</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Professional Info -->
+                <div class="card form-card mb-4">
+                    <div class="card-body p-4">
+                        <div class="section-title"><i class="fas fa-briefcase mr-2"></i>Employment Details</div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>Department</label>
+                                <input type="text" name="Department" class="form-control" value="@Model.Department" required />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>Designation</label>
+                                <input type="text" name="Designation" class="form-control" value="@Model.Designation" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>Joining Date</label>
+                                <input type="date" name="JoiningDate" class="form-control" value="@Model.JoiningDate.ToString("yyyy-MM-dd")" required />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>Reporting To (Manager)</label>
+                                <select name="ReportingTo" class="form-control">
+                                    <option value="">None / Top Level</option>
+                                    @if (managers != null)
+                                    {
+                                        @foreach (var m in managers.Where(x => x.EmployeeId != Model.EmployeeId))
+                                        {
+                                            <option value="@m.EmployeeId" selected="@(Model.ReportingTo == m.EmployeeId)">
+                                                @m.FirstName @m.LastName (@m.Designation)
+                                            </option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>Location / Branch</label>
+                                <select name="LocationId" class="form-control">
+                                    @if (locations != null)
+                                    {
+                                        @foreach (var l in locations)
+                                        {
+                                            <option value="@l.LocationId" selected="@(Model.LocationId == l.LocationId)">@l.LocationName</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>Basic Salary</label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend"><span class="input-group-text bg-white border-right-0">$</span></div>
+                                    <input type="number" name="BasicSalary" class="form-control border-left-0" value="@Model.BasicSalary" step="0.01" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card form-card mb-4">
+                    <div class="card-body p-4 text-center">
+                        <div class="section-title text-left">Status & Profile</div>
+                        <div class="mb-4">
+                            <div id="profileImageContainer" class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center" style="width: 120px; height: 120px; font-size: 3rem; color: #cbd5e0; overflow: hidden; border: 2px solid #e2e8f0;">
+                                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                {
+                                    <img src="~/uploads/employees/@Model.ImageUrl" class="rounded-circle" style="width: 100%; height: 100%; object-fit: cover;" />
+                                }
+                                else
+                                {
+                                    <i class="fas fa-camera"></i>
+                                }
+                            </div>
+                            <button type="button" onclick="$('#employeeImageFile').click()" class="btn btn-sm btn-outline-primary mt-3 rounded-pill px-3">Upload Photo</button>
+                            <input type="file" id="employeeImageFile" accept="image/*" style="display: none;" onchange="previewImage(this)" />
+                            <input type="hidden" name="ImageUrl" value="@Model.ImageUrl" />
+                        </div>
+                        <div class="custom-control custom-switch mb-4">
+                            <input type="checkbox" class="custom-control-input" id="IsActiveSwitch" name="IsActive" value="true" @(Model.IsActive ? "checked" : "")>
+                            <label class="custom-control-label font-weight-bold" for="IsActiveSwitch">Active Status</label>
+                        </div>
+                        <hr />
+                        <button type="button" onclick="saveEmployee()" class="btn btn-primary btn-block rounded-pill py-2 shadow">
+                            <i class="fas fa-save mr-2"></i> Save Profile
+                        </button>
+                        <a href="@Url.Action("Employees")" class="btn btn-link btn-block text-muted small mt-2">Discard Changes</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    var container = $('#profileImageContainer');
+                    container.html('<img src="' + e.target.result + '" class="rounded-circle" style="width: 100%; height: 100%; object-fit: cover;" />');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function saveEmployee() {
+            var form = $('#employeeForm')[0];
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            var formData = new FormData(form);
+            // Handle checkbox for boolean
+            formData.set("IsActive", $('#IsActiveSwitch').is(':checked'));
+
+            var fileInput = $('#employeeImageFile')[0];
+            if (fileInput && fileInput.files.length > 0) {
+                formData.append("employeeImageFile", fileInput.files[0]);
+            }
+
+            $.ajax({
+                url: '@Url.Action("SaveEmployee")',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(r) {
+                    if (r.success) {
+                        swal("Success", r.message, "success").then(() => {
+                            window.location.href = '@Url.Action("Employees")';
+                        });
+                    } else {
+                        swal("Error", r.message, "error");
+                    }
+                }
+            });
+        }
+    </script>
+}

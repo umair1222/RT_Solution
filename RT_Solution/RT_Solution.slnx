@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="DataBaseLayer/DataBaseLayer.csproj" />
+  <Project Path="ImplementationLayer/ImplementationLayer.csproj" Id="f285c6f2-3d2a-4219-8fda-20a36bfdefb3" />
+  <Project Path="RT_Solution/RT_Solution.csproj" />
+</Solution>

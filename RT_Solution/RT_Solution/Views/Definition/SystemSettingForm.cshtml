@@ -1,0 +1,73 @@
+@model DataBaseLayer.Models.SystemSetting
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = Model.SettingId > 0 ? "Edit System Setting" : "Add New Setting";
+}
+
+<div class="container-fluid">
+    <form asp-action="UpsertSystemSetting" method="post">
+        <input type="hidden" asp-for="SettingId" />
+
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="m-0 text-dark"><i class="fas fa-cogs mr-2"></i> @ViewData["Title"]</h2>
+                    <p class="text-muted">Configure global application behavior and constants.</p>
+                </div>
+                <div>
+                    <a asp-action="SystemSettingList" asp-controller="Definition" class="btn btn-secondary shadow-sm mr-2">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to List
+                    </a>
+                    <button type="submit" class="btn btn-primary shadow-sm px-4">
+                        <i class="fas fa-save mr-1"></i> Save Setting
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-primary"><i class="fas fa-sliders-h mr-2"></i> Configuration Pair</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Setting Key <span class="text-danger">*</span></label>
+                                <input asp-for="SettingKey" class="form-control" placeholder="e.g. UOM_List" required />
+                                <small class="text-muted">Used by the code to retrieve the value.</small>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Setting Type</label>
+                                <select asp-for="SettingType" class="form-control">
+                                    <option value="String">String (Text)</option>
+                                    <option value="Number">Number</option>
+                                    <option value="Boolean">Boolean (True/False)</option>
+                                    <option value="JSON">JSON Data</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold">Setting Value <span class="text-danger">*</span></label>
+                            <textarea asp-for="SettingValue" class="form-control" rows="4" placeholder="Enter the value here..." required></textarea>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Description</label>
+                            <input asp-for="Description" class="form-control" placeholder="What does this setting do?" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 bg-info text-white">
+                    <div class="card-body">
+                        <h5><i class="fas fa-lightbulb mr-2"></i> Pro Tip</h5>
+                        <p class="mb-0 small">Use the <strong>UOM_List</strong> key with a comma-separated value (e.g. <code>PCS,KG,BOX</code>) to populate the Product form's unit selection setup.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

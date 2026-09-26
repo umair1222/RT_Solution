@@ -1,0 +1,262 @@
+@model RT_Solution.Model.PurchaseModel
+@{
+    Layout = "/views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Purchase Order Management";
+}
+
+<style>
+    .workflow-steps {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0;
+        padding: 0;
+        list-style: none;
+        width: 250px;
+    }
+    .step-item {
+        flex: 1;
+        position: relative;
+        text-align: center;
+    }
+    .step-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #dee2e6;
+        display: inline-block;
+        z-index: 2;
+        position: relative;
+    }
+    .step-item:not(:last-child):after {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        width: 100%;
+        height: 2px;
+        background: #dee2e6;
+        z-index: 1;
+    }
+    .step-item.active .step-dot { background: #007bff; box-shadow: 0 0 0 3px rgba(0,123,255,0.2); }
+    .step-item.completed .step-dot { background: #28a745; }
+    .step-item.completed:after { background: #28a745; }
+    
+    .status-badge {
+        font-size: 0.75rem;
+        padding: 0.35em 0.65em;
+        border-radius: 50rem;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="page-header mb-4 animate__animated animate__fadeIn">
+        <div class="row align-items-center">
+            <div class="col">
+                <h2 class="page-title text-primary font-weight-bold">
+                    <i class="fas fa-file-invoice-dollar mr-2"></i> Purchase Order Workflow
+                </h2>
+                <p class="text-muted">Structured procurement process: Draft &rsaquo; Approval &rsaquo; Receiving &rsaquo; Invoicing</p>
+            </div>
+            <div class="col-auto">
+                <a asp-action="PurchaseOrderForm" asp-controller="PurchaseOrder" class="btn btn-primary shadow-sm">
+                    <i class="fas fa-plus mr-1"></i> New Order
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-left-primary">
+                <div class="card-body">
+                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Orders</div>
+                    <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalOrders</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-left-success">
+                <div class="card-body">
+                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Committed</div>
+                    <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalAmount.ToString("C")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h6 class="m-0 font-weight-bold text-dark">Active Purchase Orders</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="purchaseTable">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Order Info</th>
+                            <th>Supplier</th>
+                            <th>Amount</th>
+                            <th class="text-center">Workflow Progress</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.PurchaseOrders != null && Model.PurchaseOrders.Any())
+                        {
+                            foreach (var order in Model.PurchaseOrders)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="font-weight-bold text-dark">@order.Ponumber</span><br />
+                                        <small class="text-muted">@order.OrderDate.ToString("MMM dd, yyyy")</small>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-soft-primary p-2 rounded mr-2">
+                                                <i class="fas fa-truck text-primary"></i>
+                                            </div>
+                                            <span>@order.SupplierName</span>
+                                        </div>
+                                    </td>
+                                    <td class="font-weight-bold text-success">@order.TotalAmount.ToString("N2")</td>
+                                    <td class="text-center">
+                                        <ul class="workflow-steps mx-auto">
+                                            <li class="step-item @(order.Status == "Pending" ? "active" : "completed")" title="Pending">
+                                                <span class="step-dot"></span>
+                                            </li>
+                                            <li class="step-item @(order.Status == "Approved" || order.Status == "Receiving Required" ? "active" : (order.Status == "Completed" ? "completed" : ""))" title="Approved">
+                                                <span class="step-dot"></span>
+                                            </li>
+                                            <li class="step-item @(order.Status == "Completed" ? "completed" : "")" title="Received">
+                                                <span class="step-dot"></span>
+                                            </li>
+                                        </ul>
+                                        <small class="text-muted mt-1 d-block">
+                                            @if (order.Status == "Pending") { <span>Step 1: Draft</span> }
+                                            else if (order.Status == "Approved" || order.Status == "Receiving Required") { <span>Step 2: Receiving</span> }
+                                            else if (order.Status == "Completed") { <span>Step 3: Completed</span> }
+                                            else { <span>@order.Status</span> }
+                                        </small>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (order.Status == "Pending") { <span class="badge badge-warning status-badge">PENDING</span> }
+                                        else if (order.Status == "Approved") { <span class="badge badge-primary status-badge">APPROVED</span> }
+                                        else if (order.Status == "Receiving Required") { <span class="badge badge-info status-badge text-white">RECEIVING...</span> }
+                                        else if (order.Status == "Completed") { <span class="badge badge-success status-badge">COMPLETED</span> }
+                                        else if (order.Status == "Cancelled") { <span class="badge badge-danger status-badge">CANCELLED</span> }
+                                        else { <span class="badge badge-secondary status-badge">@order.Status</span> }
+                                    </td>
+                                    <td class="text-right">
+                                        <div class="btn-group">
+                                            @if (order.Status == "Pending")
+                                            {
+                                                <a class="btn btn-sm btn-primary" href="@Url.Action("PurchaseOrderForm", "PurchaseOrder", new { id = order.PurchaseOrderId })">
+                                                    <i class="fas fa-check-circle mr-1"></i> Review & Approve
+                                                </a>
+                                            }
+                                            else if (order.Status == "Approved" || order.Status == "Receiving Required")
+                                            {
+                                                <a class="btn btn-sm btn-success" href="@Url.Action("PurchaseOrderForm", "PurchaseOrder", new { id = order.PurchaseOrderId })">
+                                                    <i class="fas fa-truck-loading mr-1"></i> Receive Goods
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("PurchaseOrderForm", "PurchaseOrder", new { id = order.PurchaseOrderId })">
+                                                    <i class="fas fa-eye mr-1"></i> View PO
+                                                </a>
+                                            }
+                                            
+                                            <button class="btn btn-sm btn-light ml-1 dropdown-toggle dropdown-nocaret" data-toggle="dropdown">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="dropdown-menu dropdown-menu-right">
+                                                <a class="dropdown-item" href="@Url.Action("PurchaseOrderForm", "PurchaseOrder", new { id = order.PurchaseOrderId })"><i class="fas fa-info-circle mr-2"></i> Full Details</a>
+                                                <a class="dropdown-item" href="#"><i class="fas fa-print mr-2"></i> Print PO</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center py-5">
+                                    <img src="~/img/empty-state.svg" style="width:150px" class="mb-3 opacity-50" /><br />
+                                    <p class="text-muted">No purchase orders found matching your criteria.</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function approveOrder(id) {
+            swal({
+                title: "Approve Order?",
+                text: "This will move the order to the receiving stage.",
+                icon: "info",
+                buttons: true,
+            }).then((willApprove) => {
+                if (willApprove) {
+                    performAction('/PurchaseOrder/ApprovePurchaseOrder', id);
+                }
+            });
+        }
+
+        function receiveOrder(id) {
+            swal({
+                title: "Confirm Receipt?",
+                text: "This will increase inventory stock for all items in this order.",
+                icon: "warning",
+                buttons: true,
+                dangerMode: true,
+            }).then((willReceive) => {
+                if (willReceive) {
+                    performAction('/PurchaseOrder/ReceivePurchaseOrder', id);
+                }
+            });
+        }
+
+        function generateInvoice(id) {
+            swal({
+                title: "Generate Invoice?",
+                text: "A purchase Order will be created for this order.",
+                icon: "info",
+                buttons: true,
+            }).then((willGen) => {
+                if (willGen) {
+                    performAction('/PurchaseOrder/GenerateInvoiceOrder', id);
+                }
+            });
+        }
+
+        function performAction(url, id) {
+            $.ajax({
+                url: url + '?id=' + id,
+                type: 'POST',
+                success: function (res) {
+                    if (res.success) {
+                        swal("Success!", res.message, "success").then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        swal("Error", res.message, "error");
+                    }
+                },
+                error: function (err) {
+                    swal("System Error", "Something went wrong on the server.", "error");
+                }
+            });
+        }
+    </script>
+}

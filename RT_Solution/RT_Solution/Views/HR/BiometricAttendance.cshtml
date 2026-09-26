@@ -1,0 +1,806 @@
+@{
+    ViewData["Title"] = "Biometric Attendance";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+}
+
+<style>
+    :root {
+        --color-online: #10b981;
+        --color-offline: #ef4444;
+        --color-scan: #3b82f6;
+        --dark-card: #1a1b26;
+        --dark-border: rgba(255, 255, 255, 0.08);
+        --accent: #6366f1;
+        --accent-grad: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    }
+
+    /* ── Hero Section ── */
+    .bio-hero {
+        background: linear-gradient(135deg, #0d0e15 0%, #1e1e2f 100%);
+        border-radius: 16px;
+        padding: 28px 32px;
+        margin-bottom: 28px;
+        border: 1px solid var(--dark-border);
+        position: relative;
+        overflow: hidden;
+    }
+    .bio-hero h1 {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #fff;
+        margin-bottom: 6px;
+    }
+    .bio-hero p {
+        color: #9ca3af;
+        font-size: 0.92rem;
+        margin: 0;
+    }
+
+    /* ── Connection Status Chip ── */
+    .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid var(--dark-border);
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #d1d5db;
+        margin-top: 12px;
+    }
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        background: var(--color-offline);
+        box-shadow: 0 0 8px var(--color-offline);
+        transition: all 0.3s;
+    }
+    .status-chip.online .status-dot {
+        background: var(--color-online);
+        box-shadow: 0 0 10px var(--color-online);
+        animation: pulseStatus 2s infinite;
+    }
+    @@keyframes pulseStatus {
+        0% { opacity: 0.6; box-shadow: 0 0 4px var(--color-online); }
+        50% { opacity: 1; box-shadow: 0 0 12px var(--color-online); }
+        100% { opacity: 0.6; box-shadow: 0 0 4px var(--color-online); }
+    }
+
+    /* ── Tabbed Controller Navigation ── */
+    .bio-nav-tabs {
+        border-bottom: 1px solid var(--dark-border);
+        display: flex;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .bio-tab-btn {
+        background: transparent;
+        border: none;
+        color: #6b7280;
+        padding: 10px 16px;
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        position: relative;
+        transition: color 0.2s;
+    }
+    .bio-tab-btn:hover {
+        color: #e5e7eb;
+    }
+    .bio-tab-btn.active {
+            color: #6b7280;
+    }
+    .bio-tab-btn.active::after {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--accent-grad);
+        border-radius: 3px 3px 0 0;
+    }
+
+    .bio-tab-content {
+        display: none;
+    }
+    .bio-tab-content.active {
+        display: block;
+    }
+
+    /* ── Scanner Section Layout ── */
+    .scan-layout {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 24px;
+        align-items: start;
+    }
+
+    .card-panel {
+        background: var(--dark-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 14px;
+        padding: 26px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+
+    /* ── Scanner Graphic Container ── */
+    .scanner-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        position: relative;
+    }
+    .scanner-ring {
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        border: 3px dashed rgba(255,255,255,0.08);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        transition: border-color 0.3s, background 0.3s;
+    }
+    .scanner-ring.scanning {
+        border-color: var(--color-scan);
+        background: rgba(59, 130, 246, 0.05);
+        animation: rotateRing 8s linear infinite;
+    }
+    .scanner-ring.success {
+        border-color: var(--color-online);
+        background: rgba(16, 185, 129, 0.05);
+    }
+    .scanner-ring.error {
+        border-color: var(--color-offline);
+        background: rgba(239, 68, 68, 0.05);
+    }
+    .scanner-icon {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--dark-border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.2rem;
+        color: #9ca3af;
+        transition: all 0.3s;
+        position: absolute;
+    }
+    .scanner-ring.scanning .scanner-icon {
+        color: #60a5fa;
+        background: rgba(59,130,246,0.15);
+        box-shadow: 0 0 25px rgba(59,130,246,0.25);
+        animation: pulseIcon 1.5s ease-in-out infinite alternate;
+    }
+    .scanner-ring.success .scanner-icon {
+        color: #34d399;
+        background: rgba(16,185,129,0.15);
+        box-shadow: 0 0 25px rgba(16,185,129,0.25);
+    }
+    .scanner-ring.error .scanner-icon {
+        color: #f87171;
+        background: rgba(239,68,68,0.15);
+        box-shadow: 0 0 25px rgba(239,68,68,0.25);
+    }
+
+    @@keyframes rotateRing {
+        100% { transform: rotate(360deg); }
+    }
+    @@keyframes pulseIcon {
+        from { transform: scale(0.96); box-shadow: 0 0 15px rgba(59,130,246,0.2); }
+        to { transform: scale(1.04); box-shadow: 0 0 30px rgba(59,130,246,0.4); }
+    }
+
+    .scanner-status-text {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #d1d5db;
+        margin-top: 24px;
+        text-align: center;
+    }
+    .scanner-help-text {
+        font-size: 0.78rem;
+        color: #6b7280;
+        margin-top: 6px;
+        text-align: center;
+    }
+
+    /* ── Employee Attendance Detail Card ── */
+    .att-result-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        height: 100%;
+        min-height: 280px;
+        border: 1px dashed var(--dark-border);
+        border-radius: 12px;
+        padding: 30px;
+        position: relative;
+    }
+    .att-result-card.active {
+        border-style: solid;
+        background: rgba(255,255,255,0.01);
+    }
+    .result-avatar {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: var(--accent-grad);
+        color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.8rem; font-weight: 700;
+        margin-bottom: 16px;
+    }
+    .result-name { font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .result-code { font-size: 0.82rem; color: #9ca3af; font-family: monospace; margin-bottom: 12px; }
+    .result-badge {
+        display: inline-block;
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-bottom: 16px;
+    }
+    .result-badge.check-in { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
+    .result-badge.check-out { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.25); }
+    
+    .result-stat-row {
+        display: flex; gap: 20px; justify-content: center; width: 100%;
+        border-top: 1px solid var(--dark-border); padding-top: 16px; margin-top: 8px;
+    }
+    .result-stat { text-align: center; }
+    .result-stat-label { font-size: 0.68rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; }
+    .result-stat-value { font-size: 0.95rem; font-weight: 600; color: #e5e7eb; margin-top: 2px; }
+
+    /* ── Dev / Simulation Drawer ── */
+    .sim-panel {
+        background: #15161e;
+        border: 1px solid rgba(245,158,11,0.2);
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-top: 24px;
+    }
+    .sim-header {
+        display: flex; align-items: center; gap: 8px; color: #f59e0b; font-size: 0.85rem; font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    /* ── Form Controls ── */
+    .form-group label {
+        color: #9ca3af;
+        font-size: 0.82rem;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+    .bio-select, .bio-input {
+        background: #111217 !important;
+        border: 1px solid var(--dark-border) !important;
+        color: #fff !important;
+        border-radius: 8px !important;
+        padding: 10px 14px !important;
+        font-size: 0.88rem !important;
+        width: 100%;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+    .bio-select:focus, .bio-input:focus {
+        border-color: var(--accent) !important;
+    }
+
+    .btn-bio-primary {
+        background: var(--accent-grad);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 24px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        transition: all 0.2s;
+    }
+    .btn-bio-primary:hover {
+        box-shadow: 0 6px 16px rgba(99, 102, 241, 0.45);
+        transform: translateY(-1px);
+    }
+    .btn-bio-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+    }
+</style>
+
+<div class="container-fluid py-3">
+
+    <!-- ── Hero ── -->
+    <div class="bio-hero">
+        <div class="d-flex justify-content-between align-items-start flex-wrap">
+            <div>
+                <h1><i class="fas fa-fingerprint mr-2 text-primary"></i> Biometric Attendance Console</h1>
+                <p>Register fingerprint templates and record daily employee check-ins and check-outs securely.</p>
+            </div>
+            <div class="text-right">
+                <div class="status-chip" id="connectionChip">
+                    <span class="status-dot"></span>
+                    <span id="connectionText">USB Reader Disconnected</span>
+                </div>
+                <button type="button" class="btn btn-xs btn-outline-warning d-block mt-2 ml-auto" onclick="showConnectionHelp()" style="font-size: 0.72rem; padding: 2px 8px; border-radius: 12px; background: rgba(245, 158, 11, 0.05); border-color: rgba(245, 158, 11, 0.3); color: #f59e0b;">
+                    <i class="fas fa-question-circle mr-1"></i> Connection / SSL Help
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Tab Navigation ── -->
+    <div class="bio-nav-tabs">
+        <button class="bio-tab-btn active" onclick="switchTab('scanTab', this)">
+            <i class="fas fa-id-card mr-1"></i> Scan Attendance
+        </button>
+        <button class="bio-tab-btn" onclick="switchTab('enrollTab', this)">
+            <i class="fas fa-plus-circle mr-1"></i> Enroll Employee
+        </button>
+    </div>
+
+    <!-- ── TAB 1: Attendance Scanning Dashboard ── -->
+    <div class="bio-tab-content active" id="scanTab">
+        <div class="scan-layout">
+            <!-- Left Side: Scanner Ring -->
+            <div class="card-panel">
+                <div class="scanner-container">
+                    <div class="scanner-ring" id="scanRing">
+                        <div class="scanner-icon"><i class="fas fa-fingerprint"></i></div>
+                    </div>
+                    <div class="scanner-status-text" id="scanStatus">Waiting for Fingerprint Scan...</div>
+                    <div class="scanner-help-text" id="scanHelp">Press employee thumb on reader glass to log attendance</div>
+                </div>
+            </div>
+
+            <!-- Right Side: Employee Result Display -->
+            <div class="card-panel">
+                <div class="att-result-card" id="resultPlaceholder">
+                    <i class="fas fa-user-clock text-muted" style="font-size:3.5rem; margin-bottom:16px; opacity:0.15;"></i>
+                    <h5 class="text-muted" style="font-weight:600;">No Scan Recorded Yet</h5>
+                    <p class="text-muted" style="font-size:0.8rem; margin:0;">Success results will be displayed here in real-time</p>
+                </div>
+
+                <div class="att-result-card active" id="resultCard" style="display:none;">
+                    <div class="result-avatar" id="resultInitials">JD</div>
+                    <div class="result-name" id="resultName">John Doe</div>
+                    <div class="result-code" id="resultCode">EMP-0001</div>
+                    <span class="result-badge check-in" id="resultAction">Check-In</span>
+                    
+                    <div class="result-stat-row">
+                        <div class="result-stat">
+                            <div class="result-stat-label">Department</div>
+                            <div class="result-stat-value" id="resultDept">Operations</div>
+                        </div>
+                        <div class="result-stat">
+                            <div class="result-stat-label">Designation</div>
+                            <div class="result-stat-value" id="resultDesig">Manager</div>
+                        </div>
+                        <div class="result-stat">
+                            <div class="result-stat-label">Log Time</div>
+                            <div class="result-stat-value" id="resultTime">10:14 AM</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dev Simulator Panel -->
+        <div class="sim-panel">
+            <div class="sim-header">
+                <i class="fas fa-flask"></i> Biometric Dev Simulator (No USB Device Required)
+            </div>
+            <p class="text-muted" style="font-size:0.78rem; margin-bottom:12px;">
+                Since the local Web service may not be running in this sandbox, use these test controls to simulate captures:
+            </p>
+            <div class="d-flex align-items-center gap-10 flex-wrap">
+                <button class="btn btn-sm btn-outline-warning" onclick="simulateScan('_TEST_TEMPLATE_EMP_123')">
+                    <i class="fas fa-fingerprint mr-1"></i> Scan Test Template
+                </button>
+                <button class="btn btn-sm btn-outline-danger" onclick="simulateScan('_TEST_TEMPLATE_UNKNOWN_')">
+                    <i class="fas fa-ban mr-1"></i> Scan Unregistered Print
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── TAB 2: Employee Fingerprint Enrollment ── -->
+    <div class="bio-tab-content" id="enrollTab">
+        <div class="scan-layout">
+            <!-- Left Side: Registration Controls -->
+            <div class="card-panel">
+                <h5 class="text-white mb-4" style="font-weight:700;"><i class="fas fa-user-plus text-primary mr-2"></i>Enrollment Form</h5>
+                
+                <div class="form-group mb-3">
+                    <label>Select Active Employee</label>
+                    <select class="bio-select" id="enrollEmployeeSelect">
+                        <option value="">Loading active employees...</option>
+                    </select>
+                </div>
+
+                <div class="form-group mb-4">
+                    <label>Finger Index Mapping</label>
+                    <select class="bio-select" id="enrollFingerIndex">
+                        <option value="0">Right Index Finger</option>
+                        <option value="1">Right Thumb</option>
+                        <option value="2">Left Index Finger</option>
+                        <option value="3">Left Thumb</option>
+                    </select>
+                </div>
+
+                <button class="btn-bio-primary w-100" id="btnStartEnroll" onclick="startEnrollment()" disabled>
+                    <i class="fas fa-fingerprint mr-1"></i> Initialize Scanner
+                </button>
+            </div>
+
+            <!-- Right Side: Enrollment Status / Animation -->
+            <div class="card-panel">
+                <div class="scanner-container" style="min-height:300px;">
+                    <div class="scanner-ring" id="enrollRing">
+                        <div class="scanner-icon" id="enrollIcon"><i class="fas fa-fingerprint"></i></div>
+                    </div>
+                    <div class="scanner-status-text" id="enrollStatus">Select Employee to Begin</div>
+                    <div class="scanner-help-text" id="enrollHelp">Registered templates will be matched in future checks</div>
+                    
+                    <div class="mt-4 w-100" id="enrollDevSim" style="display:none; border-top: 1px solid var(--dark-border); padding-top:16px;">
+                        <span class="text-warning d-block mb-2" style="font-size:0.75rem; font-weight:700;"><i class="fas fa-flask"></i> Enrollment Simulation</span>
+                        <div class="d-flex align-items-center gap-10">
+                            <input type="text" class="bio-input flex-grow-1" id="enrollSimTemplate" value="_TEST_TEMPLATE_EMP_123" placeholder="Enter mock template text" style="font-size:0.8rem !important;" />
+                            <button class="btn btn-sm btn-warning" onclick="submitSimulatedEnroll()">
+                                <i class="fas fa-save mr-1"></i> Save Mock Print
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+<script>
+    let activeMode = 'scan'; // scan or enroll
+    let deviceConnected = false;
+    let selectedEmployeeId = null;
+    let enrollFingers = 0; // index of finger
+
+    $(document).ready(function() {
+        loadEmployees();
+        connectToDigitalPersona();
+        
+        // Watch employee selection to enable/disable enroll init button
+        $('#enrollEmployeeSelect').change(function() {
+            const val = $(this).value || $(this).val();
+            if (val) {
+                $('#btnStartEnroll').prop('disabled', false);
+                $('#enrollStatus').text('Ready to Enroll. Click "Initialize Scanner".');
+                $('#enrollDevSim').show();
+            } else {
+                $('#btnStartEnroll').prop('disabled', true);
+                $('#enrollStatus').text('Select Employee to Begin');
+                $('#enrollDevSim').hide();
+            }
+        });
+    });
+
+    function switchTab(tabId, btn) {
+        $('.bio-tab-btn').removeClass('active');
+        $(btn).addClass('active');
+        $('.bio-tab-content').removeClass('active');
+        $('#' + tabId).addClass('active');
+        activeMode = (tabId === 'scanTab') ? 'scan' : 'enroll';
+        
+        // Reset states
+        resetScannerState();
+    }
+
+    function resetScannerState() {
+        $('#scanRing').removeClass('scanning success error');
+        $('#scanStatus').text('Waiting for Fingerprint Scan...');
+        
+        $('#enrollRing').removeClass('scanning success error');
+        const empSelected = $('#enrollEmployeeSelect').val();
+        if (empSelected) {
+            $('#enrollStatus').text('Ready to Enroll. Click "Initialize Scanner".');
+        } else {
+            $('#enrollStatus').text('Select Employee to Begin');
+        }
+    }
+
+    async function loadEmployees() {
+        try {
+            const res = await fetch('/HR/GetEmployeesForBiometrics');
+            const data = await res.json();
+            if (data.success && data.data) {
+                const select = $('#enrollEmployeeSelect');
+                select.empty();
+                select.append('<option value="">-- Choose Employee --</option>');
+                data.data.forEach(emp => {
+                    const statusText = emp.hasFingerprints ? ' (Enrolled)' : ' (Not Enrolled)';
+                    select.append(`<option value="${emp.employeeId}">${emp.fullName} - ${emp.employeeCode}${statusText}</option>`);
+                });
+            }
+        } catch (err) {
+            toastr.error('Failed to load employee list: ' + err.message);
+        }
+    }
+
+    // ── Web SDK loopback reader connection (DigitalPersona WebService) ──
+    const endpoints = [
+        "wss://127.0.0.1:9001",
+        "ws://127.0.0.1:9001",
+        "wss://127.0.0.1:8000/capture",
+        "ws://127.0.0.1:8000/capture",
+        "wss://127.0.0.1:8015/capture",
+        "ws://127.0.0.1:8015/capture",
+        "wss://127.0.0.1:8300/capture",
+        "ws://127.0.0.1:8300/capture"
+    ];
+    let ws = null;
+    let currentEndpointIndex = 0;
+
+    function connectToDigitalPersona() {
+        if (currentEndpointIndex >= endpoints.length) {
+            currentEndpointIndex = 0; // wrap around for retries
+        }
+        const url = endpoints[currentEndpointIndex];
+        
+        try {
+            ws = new WebSocket(url);
+            
+            ws.onopen = function() {
+                deviceConnected = true;
+                const matches = url.match(/(wss?):\/\/127\.0\.0\.1:(\d+)/);
+                const displayLabel = matches ? `${matches[1].toUpperCase()} Port ${matches[2]}` : 'Local Reader';
+                updateConnectionStatus(true, displayLabel);
+                toastr.success('DigitalPersona USB fingerprint reader connected on ' + displayLabel + '.');
+            };
+            
+            ws.onclose = function() {
+                if (!deviceConnected) {
+                    // Try next endpoint
+                    currentEndpointIndex++;
+                    setTimeout(connectToDigitalPersona, 1000);
+                } else {
+                    deviceConnected = false;
+                    updateConnectionStatus(false);
+                    // Reconnect from start
+                    currentEndpointIndex = 0;
+                    setTimeout(connectToDigitalPersona, 3000);
+                }
+            };
+
+            ws.onerror = function() {
+                ws.close();
+            };
+
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    let template = null;
+                    if (data) {
+                        if (data.Base64Template) {
+                            template = data.Base64Template;
+                        } else if (data.samples && data.samples.length > 0) {
+                            template = data.samples[0].data || data.samples[0];
+                        } else if (data.data) {
+                            template = data.data;
+                        }
+                    }
+                    if (template) {
+                        if (activeMode === 'scan') {
+                            processAttendance(template);
+                        } else {
+                            processEnrollment(template);
+                        }
+                    }
+                } catch(e) {
+                    console.error("Failed to parse WebSocket message:", e);
+                }
+            };
+        } catch (e) {
+            currentEndpointIndex++;
+            setTimeout(connectToDigitalPersona, 1000);
+        }
+    }
+
+    function updateConnectionStatus(isOnline, label) {
+        const chip = $('#connectionChip');
+        const text = $('#connectionText');
+        if (isOnline) {
+            chip.addClass('online');
+            text.text('USB Reader Online (' + label + ')');
+        } else {
+            chip.removeClass('online');
+            text.text('USB Reader Disconnected (Sim Mode Active)');
+        }
+    }
+
+    function showConnectionHelp() {
+        if (typeof Swal !== 'undefined' && Swal.fire) {
+            Swal.fire({
+                title: 'USB Reader Connection Help',
+                html: `
+                    <div style="text-align: left; font-size: 0.88rem; line-height: 1.5; color: #d1d5db; max-height: 400px; overflow-y: auto; padding-right: 5px;">
+                        <p style="margin-bottom: 12px; color: #fff;">If your DigitalPersona reader is plugged in but remains <strong>Disconnected</strong>:</p>
+                        <ol style="padding-left: 20px; margin-bottom: 0;">
+                            <li style="margin-bottom: 10px;">Verify that the <strong>DigitalPersona Lite Client</strong> or <strong>DPAgent</strong> service is installed and running on your local machine (check Task Manager for <code>DPAgent.exe</code> or <code>DpHostW.exe</code>).</li>
+                            <li style="margin-bottom: 10px;">Open a new browser tab and navigate to:
+                                <br/><a href="https://127.0.0.1:52181/get_connection" target="_blank" style="color: #6366f1; font-weight: bold; text-decoration: underline;">https://127.0.0.1:52181/get_connection</a>
+                                <br/>or <a href="https://127.0.0.1:9001" target="_blank" style="color: #6366f1; font-weight: bold; text-decoration: underline;">https://127.0.0.1:9001</a>
+                            </li>
+                            <li style="margin-bottom: 10px;">If your browser displays a certificate warning ("Your connection is not private" or similar), click <strong>Advanced / Details</strong> and select <strong>Proceed / Go to 127.0.0.1 (unsafe)</strong>.</li>
+                            <li style="margin-bottom: 10px;">Accepting the warning allows the browser to trust the local self-signed SSL certificate for secure connections.</li>
+                            <li>Once accepted, return to this attendance page and refresh. The status should switch to **Online**.</li>
+                        </ol>
+                    </div>
+                `,
+                icon: 'info',
+                confirmButtonText: 'Understood',
+                confirmButtonColor: '#6366f1'
+            });
+        } else if (typeof swal !== 'undefined') {
+            swal({
+                title: 'USB Reader Connection Help',
+                text: 'If your reader is plugged in but disconnected:\n\n1. Ensure the DigitalPersona service is running (DPAgent.exe).\n2. Open a new tab to https://127.0.0.1:52181/get_connection and choose to "Proceed/Bypass" the certificate warning.\n3. Return here and refresh the page.',
+                type: 'info'
+            });
+        } else {
+            alert('USB Reader Connection Help:\n\n1. Ensure the local DigitalPersona service is running (DPAgent.exe).\n2. Open a new browser tab to https://127.0.0.1:52181/get_connection or https://127.0.0.1:9001 and choose "Proceed/Bypass" the SSL certificate warning.\n3. Return here and refresh this page.');
+        }
+    }
+
+    // ── Simulate fingerprint scanner event ──
+    function simulateScan(mockTemplate) {
+        if (activeMode === 'scan') {
+            processAttendance(mockTemplate);
+        } else {
+            toastr.warning('Please switch to Enroll tab or use the simulator enrollment input.');
+        }
+    }
+
+    function submitSimulatedEnroll() {
+        const mockTemplate = $('#enrollSimTemplate').val();
+        if (!mockTemplate) {
+            toastr.error('Please input a mock template string.');
+            return;
+        }
+        processEnrollment(mockTemplate);
+    }
+
+    // ── POST Scanned Print to Attendance matching endpoint ──
+    async function processAttendance(templateData) {
+        // Visual scanning feedback
+        $('#scanRing').removeClass('success error').addClass('scanning');
+        $('#scanStatus').text('Matching fingerprint...');
+
+        try {
+            const res = await fetch('/HR/RegisterThumbAttendance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ScannedFeature: templateData })
+            });
+            const result = await res.json();
+
+            $('#scanRing').removeClass('scanning');
+
+            if (result.success) {
+                // Highlight scan success ring
+                $('#scanRing').addClass('success');
+                $('#scanStatus').text('Recognized: ' + result.employeeName);
+                
+                // Show Result Card details
+                $('#resultPlaceholder').hide();
+                
+                // Compute Initials
+                const parts = result.employeeName.split(' ');
+                const initials = parts.map(p => p[0]).join('').substring(0, 2).toUpperCase();
+                $('#resultInitials').text(initials);
+                
+                $('#resultName').text(result.employeeName);
+                $('#resultCode').text(result.employeeCode);
+                
+                const actionBadge = $('#resultAction');
+                actionBadge.text(result.action);
+                if (result.action.includes('In')) {
+                    actionBadge.removeClass('check-out').addClass('check-in');
+                } else {
+                    actionBadge.removeClass('check-in').addClass('check-out');
+                }
+
+                $('#resultDept').text(result.department);
+                $('#resultDesig').text(result.designation);
+                $('#resultTime').text(result.time);
+                $('#resultCard').fadeIn();
+
+                toastr.success(result.message);
+                
+                // Reset ring after 3s
+                setTimeout(() => {
+                    if (activeMode === 'scan') resetScannerState();
+                }, 3000);
+
+            } else {
+                $('#scanRing').addClass('error');
+                $('#scanStatus').text(result.message);
+                toastr.error(result.message);
+            }
+        } catch (err) {
+            $('#scanRing').removeClass('scanning').addClass('error');
+            $('#scanStatus').text('Verification error.');
+            toastr.error('Verification error: ' + err.message);
+        }
+    }
+
+    // ── POST Scanned Print to Enrollment endpoint ──
+    function startEnrollment() {
+        $('#enrollRing').removeClass('success error').addClass('scanning');
+        $('#enrollStatus').text('Scanner Active — Scan Fingerprint...');
+        toastr.info('Scanner initialized. Put finger on scanner glass.');
+    }
+
+    async function processEnrollment(templateData) {
+        const empId = $('#enrollEmployeeSelect').val();
+        const fingerIdx = $('#enrollFingerIndex').val();
+        
+        if (!empId) {
+            toastr.error('Please select an employee first.');
+            return;
+        }
+
+        $('#enrollRing').removeClass('success error').addClass('scanning');
+        $('#enrollStatus').text('Enrolling template...');
+
+        try {
+            const res = await fetch('/HR/EnrollFingerprint', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    EmployeeId: parseInt(empId),
+                    FingerIndex: parseInt(fingerIdx),
+                    TemplateData: templateData
+                })
+            });
+            const result = await res.json();
+
+            $('#enrollRing').removeClass('scanning');
+
+            if (result.success) {
+                $('#enrollRing').addClass('success');
+                $('#enrollStatus').text('Enrollment Successful!');
+                toastr.success(result.message);
+                
+                // Reload employee list to update (Enrolled) status
+                loadEmployees();
+                
+                setTimeout(() => {
+                    if (activeMode === 'enroll') resetScannerState();
+                }, 4000);
+            } else {
+                $('#enrollRing').addClass('error');
+                $('#enrollStatus').text(result.message);
+                toastr.error(result.message);
+            }
+        } catch (err) {
+            $('#enrollRing').removeClass('scanning').addClass('error');
+            $('#enrollStatus').text('Enrollment failed.');
+            toastr.error('Enrollment network error: ' + err.message);
+        }
+    }
+</script>
+}

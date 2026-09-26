@@ -1,0 +1,191 @@
+@model DataBaseLayer.Models.Supplier
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = Model.SupplierId > 0 ? "Edit Supplier" : "Add New Supplier";
+}
+
+<div class="container-fluid">
+    <form asp-action="UpsertSupplier" method="post">
+    @{ var shops = ViewBag.Shops as IEnumerable<DataBaseLayer.Models.Shop> ?? new List<DataBaseLayer.Models.Shop>(); var singleShop = shops.Count() == 1; var selectedShop = shops.FirstOrDefault(); }
+    <div class="row">
+        <div class="col-md-6 form-group">
+            <label class="font-weight-bold">Shop <span class="text-danger">*</span></label>
+            @if (singleShop) {
+                <select asp-for="ShopId" class="form-control select2" disabled>
+                    <option value="@selectedShop.ShopId" selected>@selectedShop.ShopName</option>
+                </select>
+            } else {
+                <select asp-for="ShopId" class="form-control select2" required>
+                    <option value="">-- Select Shop --</option>
+                        @foreach (var s in shops)
+                        {
+                            @if (s.ShopId == Model.ShopId)
+                            {
+                                <option value="@s.ShopId" selected>@s.ShopName</option>
+                            }
+                            else
+                            {
+                                <option value="@s.ShopId">@s.ShopName</option>
+                            }
+                        }
+                </select>
+            }
+            @if (singleShop) { <input type="hidden" asp-for="ShopId" value="@selectedShop.ShopId" /> }
+        </div>
+    </div>
+        <input type="hidden" asp-for="SupplierId" />
+        <input type="hidden" asp-for="CreatedAt" />
+
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="m-0 text-dark"><i class="fas fa-truck mr-2"></i> @ViewData["Title"]</h2>
+                    <p class="text-muted">Manage vendor details and contact information for procurement.</p>
+                </div>
+                <div>
+                    <a asp-action="SupplierList" asp-controller="Definition" class="btn btn-secondary shadow-sm mr-2">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to List
+                    </a>
+                    <button type="submit" class="btn btn-primary shadow-sm px-4">
+                        <i class="fas fa-save mr-1"></i> Save Supplier
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Basic Info -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-primary"><i class="fas fa-id-card mr-2"></i> Company Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold">Supplier Code <span class="text-danger">*</span></label>
+                                @{
+                                    var isAuto = (ViewBag.AutoGenerateCodes as string) == "true";
+                                    var codeVal = string.IsNullOrEmpty(Model.SupplierCode) ? (isAuto ? "AUTO-GENERATED" : "") : Model.SupplierCode;
+                                }
+                                <input asp-for="SupplierCode" class="form-control @(isAuto ? "bg-light" : "")" value="@codeVal" readonly="@isAuto" placeholder="e.g. S-001" required />
+                            </div>
+                            <div class="col-md-8 form-group">
+                                <label class="font-weight-bold">Supplier Name <span class="text-danger">*</span></label>
+                                <input asp-for="SupplierName" class="form-control" placeholder="e.g. Acme Corporation" required />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Tax Number / VAT</label>
+                                <input asp-for="TaxId" class="form-control" placeholder="Optional" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Credit Limit</label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">$</span>
+                                    </div>
+                                    <input type="number" step="0.01" asp-for="CreditLimit" class="form-control" placeholder="0.00" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Details -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-success"><i class="fas fa-address-book mr-2"></i> Contact Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Contact Person</label>
+                                <input asp-for="ContactPerson" class="form-control" placeholder="Full Name" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Email Address</label>
+                                <input type="email" asp-for="Email" class="form-control" placeholder="email@example.com" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Phone Number</label>
+                                <input asp-for="PhoneNumber" class="form-control" placeholder="+123456789" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Website</label>
+                                <input asp-for="Website" class="form-control" placeholder="https://..." />
+                            </div>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Address</label>
+                            <textarea asp-for="Address" class="form-control" rows="3" placeholder="Full business address..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-secondary"><i class="fas fa-toggle-on mr-2"></i> Status</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="custom-control custom-switch custom-switch-lg custom-switch-success">
+                            <input type="checkbox" class="custom-control-input" asp-for="IsActive">
+                            <label class="custom-control-label font-weight-bold" for="IsActive">Active Supplier</label>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0">Inactive suppliers cannot be selected in new Purchase Orders.</p>
+                    </div>
+                </div>
+
+                @if (Model.SupplierId > 0)
+                {
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-info"><i class="fas fa-university mr-2"></i> Account Mapping</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Associated Ledger Account</label>
+                            @if (Model.AccountId.HasValue)
+                            {
+                                var accountsList = ViewBag.Accounts as List<DataBaseLayer.Models.ChartOfAccount>;
+                                var mappedAcc = accountsList?.FirstOrDefault(a => a.AccountId == Model.AccountId.Value);
+                                <input type="hidden" asp-for="AccountId" />
+                                <input type="text" class="form-control bg-light" value="@(mappedAcc != null ? $"{mappedAcc.AccountCode} - {mappedAcc.AccountName}" : "Linked Account")" readonly />
+                                <small class="text-muted d-block mt-2">This supplier is mapped to the ledger account above.</small>
+                            }
+                            else
+                            {
+                                <select asp-for="AccountId" class="form-control" asp-items="@(new SelectList(ViewBag.AccountsList ?? new List<object>(), "AccountId", "DisplayName"))">
+                                    <option value="">-- Auto-Create Payable Account --</option>
+                                </select>
+                                <small class="text-muted d-block mt-2">Select an existing account from the Chart of Accounts, or leave empty to auto-create one.</small>
+                            }
+                        </div>
+                    </div>
+                </div>
+                }
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .custom-switch-lg .custom-control-label::before {
+        height: 1.5rem;
+        width: 2.5rem;
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-label::after {
+        width: calc(1.5rem - 4px);
+        height: calc(1.5rem - 4px);
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-input:checked ~ .custom-control-label::after {
+        transform: translateX(1rem);
+    }
+</style>

@@ -1,0 +1,598 @@
+@model IEnumerable<DataBaseLayer.Models.BackgroundJob>
+@{
+    ViewData["Title"] = "Background Jobs Dashboard";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+}
+
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    .jd-wrap * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+    /* ── Page BG ── */
+    .jd-wrap { background: #f0f2f7; padding: 0 0 40px; }
+
+    /* ── Hero ── */
+    .jd-hero {
+        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4338ca 80%, #6366f1 100%);
+        padding: 28px 32px 24px; margin-bottom: 0;
+        position: relative; overflow: hidden;
+    }
+    .jd-hero::before {
+        content: '';
+        position: absolute; top: -60px; right: -60px;
+        width: 300px; height: 300px; border-radius: 50%;
+        background: rgba(255,255,255,0.07); pointer-events: none;
+    }
+    .jd-hero::after {
+        content: '';
+        position: absolute; bottom: -80px; right: 120px;
+        width: 200px; height: 200px; border-radius: 50%;
+        background: rgba(255,255,255,0.04); pointer-events: none;
+    }
+    .jd-hero h1 { color: #fff; font-weight: 800; font-size: 1.5rem; margin: 0 0 4px; position: relative; }
+    .jd-hero p  { color: rgba(255,255,255,0.65); font-size: 0.84rem; margin: 0; position: relative; }
+    .live-dot {
+        display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+        background: #4ade80; margin-right: 6px;
+        box-shadow: 0 0 0 3px rgba(74,222,128,0.3);
+        animation: pulse-live 2s infinite;
+        vertical-align: middle;
+    }
+    @@keyframes pulse-live {
+        0%, 100% { box-shadow: 0 0 0 3px rgba(74,222,128,0.3); }
+        50%       { box-shadow: 0 0 0 7px rgba(74,222,128,0.1); }
+    }
+
+    /* ── Metric Cards ── */
+    .metric-row {
+        display: grid; grid-template-columns: repeat(4,1fr); gap: 18px;
+        padding: 24px 32px 0;
+    }
+    @@media(max-width:900px){ .metric-row { grid-template-columns: repeat(2,1fr); } }
+    @@media(max-width:480px){ .metric-row { grid-template-columns: 1fr; } }
+
+    .mc {
+        background: #fff; border-radius: 16px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        padding: 20px 22px; display: flex; align-items: center; gap: 16px;
+        transition: transform .2s, box-shadow .2s; border: 1px solid rgba(0,0,0,0.04);
+        position: relative; overflow: hidden;
+    }
+    .mc::after {
+        content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+        background: var(--mc-accent, #6366f1);
+    }
+    .mc:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+    .mc-icon {
+        width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.25rem; color: #fff;
+        background: linear-gradient(135deg, var(--mc-accent, #6366f1), var(--mc-accent2, #8b5cf6));
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .mc-label { font-size: 0.72rem; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+    .mc-value { font-size: 1.8rem; font-weight: 800; color: #111827; line-height: 1; }
+    .mc-hint  { font-size: 0.72rem; color: #b0b8c8; margin-top: 3px; }
+
+    /* ── Jobs Grid ── */
+    .jobs-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px; padding: 24px 32px;
+    }
+
+    /* ── Job Card ── */
+    .jc {
+        background: #fff; border-radius: 18px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        border: 1px solid rgba(0,0,0,0.05);
+        overflow: hidden; transition: transform .25s, box-shadow .25s;
+    }
+    .jc:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.1); }
+
+    /* Accent top bar */
+    .jc-bar { height: 4px; background: linear-gradient(90deg, #6366f1, #8b5cf6); }
+    .jc.running .jc-bar {
+        background: linear-gradient(90deg, #10b981, #34d399, #10b981);
+        background-size: 200% auto; animation: bar-shimmer 1.5s linear infinite;
+    }
+    .jc.disabled .jc-bar { background: #e5e7eb; }
+    @@keyframes bar-shimmer {
+        0%   { background-position: 0% center; }
+        100% { background-position: 200% center; }
+    }
+
+    /* Header row */
+    .jc-head {
+        padding: 16px 18px 12px;
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .jc-name { font-weight: 700; font-size: 0.92rem; color: #111827; margin: 0; }
+    .jc-desc { font-size: 0.74rem; color: #9ca3af; margin: 3px 0 0; line-height: 1.4; }
+    .jc-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    /* Status badge */
+    .s-badge {
+        padding: 3px 10px; border-radius: 20px; font-size: 0.68rem;
+        font-weight: 700; text-transform: uppercase; letter-spacing: .7px;
+    }
+    .s-running  { background: #d1fae5; color: #065f46; }
+    .s-idle     { background: #ede9fe; color: #5b21b6; }
+    .s-disabled { background: #f3f4f6; color: #9ca3af; }
+    .s-failed   { background: #fee2e2; color: #991b1b; }
+
+    /* Toggle switch */
+    .tog { position: relative; width: 44px; height: 24px; }
+    .tog input { opacity: 0; width: 0; height: 0; }
+    .tog-sl {
+        position: absolute; inset: 0; background: #d1d5db;
+        border-radius: 24px; cursor: pointer; transition: background .3s;
+    }
+    .tog-sl::before {
+        content: ''; position: absolute;
+        width: 18px; height: 18px; background: #fff; border-radius: 50%;
+        left: 3px; top: 3px; transition: transform .3s;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .tog input:checked + .tog-sl { background: #6366f1; }
+    .tog input:checked + .tog-sl::before { transform: translateX(20px); }
+
+    /* Progress ring */
+    .jc-body { padding: 4px 18px 14px; }
+    .jc-ring-row { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; }
+    .ring-w { position: relative; width: 76px; height: 76px; flex-shrink: 0; }
+    .ring-w svg { transform: rotate(-90deg); }
+    .r-track { fill: none; stroke: #f3f4f6; stroke-width: 7; }
+    .r-fill  {
+        fill: none; stroke: #6366f1; stroke-width: 7; stroke-linecap: round;
+        stroke-dasharray: 204; stroke-dashoffset: 204;
+        transition: stroke-dashoffset 0.9s ease;
+    }
+    .r-fill.r-run { stroke: #10b981; }
+    .r-pct {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        font-size: 0.88rem; font-weight: 800; color: #111827;
+    }
+    .jc-meta { flex: 1; }
+    .jc-meta-row {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 4px 0; border-bottom: 1px solid #f9fafb;
+    }
+    .jc-meta-row:last-child { border-bottom: none; }
+    .jc-ml { font-size: 0.68rem; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: .7px; }
+    .jc-mv { font-size: 0.75rem; font-weight: 600; color: #374151; }
+
+    /* Schedule section */
+    .jc-sched {
+        border-top: 1px solid #f3f4f6; margin: 0 18px;
+        padding: 12px 0 0;
+    }
+    .sched-label {
+        font-size: 0.67rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 1px; color: #9ca3af; margin-bottom: 10px;
+        display: flex; align-items: center; gap: 5px;
+    }
+    .time-in {
+        width: 100%; border: 1.5px solid #e5e7eb; border-radius: 10px;
+        padding: 8px 12px; font-size: 0.95rem; font-weight: 700;
+        color: #111827; text-align: center; background: #fafafa;
+        transition: border-color .2s;
+    }
+    .time-in:focus { border-color: #6366f1; outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,0.12); }
+
+    /* Day pills */
+    .day-row { display: flex; gap: 5px; margin: 8px 0 12px; }
+    .dp {
+        flex: 1; text-align: center; padding: 6px 2px; border-radius: 8px;
+        font-size: 0.7rem; font-weight: 700; cursor: pointer;
+        background: #f3f4f6; border: 1.5px solid #e5e7eb; color: #6b7280;
+        transition: all .18s; user-select: none;
+    }
+    .dp:hover       { border-color: #6366f1; color: #6366f1; background: #ede9fe; }
+    .dp.active      { background: #6366f1; border-color: #6366f1; color: #fff; }
+    .dp.wknd        { color: #ef4444; border-color: #fecaca; background: #fff5f5; }
+    .dp.wknd:hover  { background: #fee2e2; }
+    .dp.wknd.active { background: #ef4444; border-color: #ef4444; color: #fff; }
+
+    /* Action buttons */
+    .jc-actions { display: flex; gap: 8px; padding: 0 18px 18px; margin-top: 6px; }
+    .btn-run-n {
+        flex: 1; padding: 10px 0; border-radius: 10px; border: none; cursor: pointer;
+        font-size: 0.8rem; font-weight: 700;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;
+        box-shadow: 0 4px 12px rgba(99,102,241,0.35);
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+        transition: opacity .2s, transform .2s;
+    }
+    .btn-run-n:hover:not(:disabled) { transform: translateY(-1px); opacity: .92; }
+    .btn-run-n:disabled { background: #e5e7eb; color: #9ca3af; box-shadow: none; cursor: not-allowed; }
+    .btn-save-n {
+        flex: 1; padding: 10px 0; border-radius: 10px; cursor: pointer;
+        font-size: 0.8rem; font-weight: 700;
+        background: #fff; border: 1.5px solid #e5e7eb; color: #374151;
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+        transition: all .2s;
+    }
+    .btn-save-n:hover { border-color: #6366f1; color: #6366f1; background: #f5f3ff; }
+
+    /* ── Chart Section ── */
+    .chart-wrap { padding: 0 32px 32px; }
+    .chart-card {
+        background: #fff; border-radius: 18px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        border: 1px solid rgba(0,0,0,0.04); overflow: hidden;
+    }
+    .chart-head {
+        padding: 18px 22px; border-bottom: 1px solid #f3f4f6;
+        display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .chart-head-title { font-weight: 700; font-size: 0.95rem; color: #111827; display: flex; align-items: center; gap: 8px; }
+    .chart-head-title i { color: #6366f1; }
+    .chart-sel {
+        border: 1.5px solid #e5e7eb; border-radius: 10px;
+        padding: 7px 28px 7px 12px; font-size: 0.82rem; color: #374151;
+        background: #fafafa; appearance: none; cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 10px center;
+    }
+    .chart-sel:focus { border-color: #6366f1; outline: none; }
+    .chart-body { padding: 20px; }
+</style>
+
+<!-- Header -->
+<div class="content-header" style="background:#fff; border-bottom:1px solid #f0f2f7; padding:16px 32px;">
+    <h1 style="font-size:1.3rem; font-weight:800; color:#111827; margin:0;">
+        <i class="fas fa-server mr-2" style="color:#6366f1;"></i> Background Jobs Monitor
+    </h1>
+    <p style="color:#9ca3af; font-size:0.83rem; margin:2px 0 0;">
+        <span class="live-dot"></span> Live monitoring — auto-refreshes every 3s
+    </p>
+</div>
+
+<section class="content">
+<div class="jd-wrap">
+
+    <!-- Metric Cards -->
+    <div class="metric-row">
+        <div class="mc" style="--mc-accent:#6366f1; --mc-accent2:#8b5cf6;">
+            <div class="mc-icon"><i class="fas fa-history"></i></div>
+            <div>
+                <div class="mc-label">Total Executions</div>
+                <div class="mc-value" id="metric-total-runs">—</div>
+                <div class="mc-hint">all time</div>
+            </div>
+        </div>
+        <div class="mc" style="--mc-accent:#ef4444; --mc-accent2:#dc2626;">
+            <div class="mc-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div>
+                <div class="mc-label">Failure Rate</div>
+                <div class="mc-value" id="metric-fail-rate">—</div>
+                <div class="mc-hint">of all runs</div>
+            </div>
+        </div>
+        <div class="mc" style="--mc-accent:#10b981; --mc-accent2:#059669;">
+            <div class="mc-icon"><i class="fas fa-stopwatch"></i></div>
+            <div>
+                <div class="mc-label">Avg Duration</div>
+                <div class="mc-value" id="metric-avg-time">—</div>
+                <div class="mc-hint">per execution</div>
+            </div>
+        </div>
+        <div class="mc" style="--mc-accent:#f59e0b; --mc-accent2:#d97706;">
+            <div class="mc-icon"><i class="fas fa-redo"></i></div>
+            <div>
+                <div class="mc-label">Retry Rate</div>
+                <div class="mc-value" id="metric-retry-rate">—</div>
+                <div class="mc-hint">of failures</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Job Cards -->
+    <div class="jobs-grid">
+        @foreach (var job in Model)
+        {
+            var isRunning = job.Status == "Running";
+            var progress  = isRunning ? (int)job.Progress : 0;
+            var cardCls   = !job.IsActive ? "disabled" : isRunning ? "running" : "";
+            var badgeCls  = !job.IsActive ? "s-disabled" : isRunning ? "s-running" : "s-idle";
+            var badgeTxt  = !job.IsActive ? "Disabled"   : isRunning ? "Running"   : "Idle";
+            var offset    = (int)(204 - (progress / 100.0 * 204));
+
+            <div class="jc @cardCls" id="card-@job.JobId">
+                <div class="jc-bar"></div>
+
+                <!-- Head -->
+                <div class="jc-head">
+                    <div style="flex:1; min-width:0;">
+                        <div class="jc-name">@job.JobName</div>
+                        <div class="jc-desc">@job.Description</div>
+                    </div>
+                    <div class="jc-right">
+                        <span class="s-badge @badgeCls" id="badge-@job.JobId">
+                            @if(isRunning){<text>⬤ </text>}<span id="status-@job.JobId">@badgeTxt</span>
+                        </span>
+                        <label class="tog mb-0" title="Enable / Disable">
+                            <input type="checkbox" class="job-toggle" data-id="@job.JobId" @(job.IsActive ? "checked" : "") />
+                            <span class="tog-sl"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Ring + Meta -->
+                <div class="jc-body">
+                    <div class="jc-ring-row">
+                        <div class="ring-w">
+                            <svg width="76" height="76" viewBox="0 0 76 76">
+                                <circle class="r-track" cx="38" cy="38" r="32.5"/>
+                                <circle class="r-fill @(isRunning ? "r-run" : "")"
+                                        id="ring-@job.JobId" cx="38" cy="38" r="32.5"
+                                        style="stroke-dashoffset:@offset;"/>
+                            </svg>
+                            <div class="r-pct" id="pct-@job.JobId">@progress%</div>
+                        </div>
+                        <div class="jc-meta">
+                            <div class="jc-meta-row">
+                                <span class="jc-ml"><i class="far fa-clock mr-1"></i>Last Run</span>
+                                <span class="jc-mv" id="lastrun-@job.JobId">@(job.LastRun?.ToString("MM/dd HH:mm") ?? "Never")</span>
+                            </div>
+                            <div class="jc-meta-row">
+                                <span class="jc-ml"><i class="fas fa-forward mr-1"></i>Next Run</span>
+                                <span class="jc-mv" id="nextrun-@job.JobId">@(job.NextRun?.ToString("MM/dd HH:mm") ?? "Not set")</span>
+                            </div>
+                            <div class="jc-meta-row">
+                                <span class="jc-ml"><i class="fas fa-code mr-1"></i>Cron</span>
+                                <span class="jc-mv" style="font-family:monospace; font-size:0.7rem;">@(string.IsNullOrEmpty(job.CronExpression) ? "—" : job.CronExpression)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Schedule -->
+                <div class="jc-sched">
+                    <div class="sched-label"><i class="far fa-clock"></i> Alarm Schedule</div>
+                    <input type="time" class="time-in" id="time-@job.JobId" value="00:00" />
+                    <div class="day-row">
+                        <div class="dp"      data-job="@job.JobId" data-val="1">M</div>
+                        <div class="dp"      data-job="@job.JobId" data-val="2">T</div>
+                        <div class="dp"      data-job="@job.JobId" data-val="3">W</div>
+                        <div class="dp"      data-job="@job.JobId" data-val="4">T</div>
+                        <div class="dp"      data-job="@job.JobId" data-val="5">F</div>
+                        <div class="dp wknd" data-job="@job.JobId" data-val="6">S</div>
+                        <div class="dp wknd" data-job="@job.JobId" data-val="0">S</div>
+                    </div>
+                    <input type="hidden" id="raw-cron-@job.JobId" value="@job.CronExpression" />
+                </div>
+
+                <!-- Actions -->
+                <div class="jc-actions">
+                    <button class="btn-run-n" id="btn-run-@job.JobId"
+                            onclick="runJobNow(@job.JobId)"
+                            @(isRunning ? "disabled" : "")>
+                        <i class="fas fa-play"></i> Run Now
+                    </button>
+                    <button class="btn-save-n" onclick="saveAlarmCron(@job.JobId)">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Performance Chart -->
+    <div class="chart-wrap">
+        <div class="chart-card">
+            <div class="chart-head">
+                <div class="chart-head-title">
+                    <i class="fas fa-chart-area"></i> Execution Performance
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <label style="font-size:.78rem; color:#9ca3af; margin:0;">Task:</label>
+                    <select id="report-job-select" class="chart-sel">
+                        @foreach (var job in Model)
+                        {
+                            <option value="@job.JobId">@job.JobName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div style="position:relative; height:300px;">
+                    <canvas id="jobPerformanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</section>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        var performanceChart;
+        const CIRC = 204;
+
+        $(function () {
+            // Toggle
+            $('.job-toggle').change(function () {
+                const checked = $(this).is(':checked');
+                const jobId   = $(this).data('id');
+                $.post('@Url.Action("ToggleJob","Jobs")', { id: jobId, isActive: checked }, function (r) {
+                    if (r.success) {
+                        toastr.success(checked ? 'Job Enabled' : 'Job Disabled');
+                        const card = $('#card-' + jobId);
+                        card.removeClass('running disabled');
+                        if (!checked) card.addClass('disabled');
+                        setStatus(jobId, checked ? 'Idle' : 'Disabled', checked ? 's-idle' : 's-disabled');
+                    } else {
+                        toastr.error(r.message);
+                    }
+                });
+            });
+
+            // Day pills
+            $(document).on('click', '.dp', function () { $(this).toggleClass('active'); });
+
+            // Parse existing crons
+            $('.jc').each(function () {
+                const jobId = $(this).attr('id').replace('card-', '');
+                const cron  = $('#raw-cron-' + jobId).val();
+                if (!cron) return;
+                const p = cron.split(' ');
+                if (p.length >= 5) {
+                    const min = p[0], hr = p[1], days = p[4];
+                    if (!min.includes('*') && !hr.includes('*') && !min.includes('/') && !hr.includes('/'))
+                        $('#time-' + jobId).val(hr.padStart(2,'0') + ':' + min.padStart(2,'0'));
+                    if (days !== '*' && !days.includes('/'))
+                        days.split(',').forEach(d =>
+                            $(`.dp[data-job="${jobId}"][data-val="${d}"]`).addClass('active'));
+                }
+            });
+
+            // Start polling
+            setInterval(pollStatuses, 3000);
+            initChart();
+            loadMetrics();
+            setInterval(loadMetrics, 5000);
+            $('#report-job-select').change(function () { updateChart($(this).val()); });
+            setInterval(() => updateChart($('#report-job-select').val()), 10000);
+        });
+
+        function setStatus(jobId, text, cls) {
+            $('#badge-' + jobId).removeClass('s-idle s-running s-disabled s-failed').addClass(cls);
+            $('#status-' + jobId).text(text);
+        }
+
+        function setRing(jobId, pct) {
+            const offset = CIRC - (pct / 100 * CIRC);
+            $('#ring-' + jobId).css('stroke-dashoffset', offset);
+            $('#pct-' + jobId).text(pct + '%');
+        }
+
+        function saveAlarmCron(jobId) {
+            const t = ($('#time-' + jobId).val() || '00:00').split(':');
+            const hr = parseInt(t[0],10), min = parseInt(t[1],10);
+            const days = [];
+            $(`.dp[data-job="${jobId}"].active`).each(function(){ days.push($(this).data('val')); });
+            const cron = `${min} ${hr} * * ${days.length ? days.join(',') : '*'}`;
+            $.post('@Url.Action("UpdateCron","Jobs")', { id: jobId, cron }, function (r) {
+                if (r.success) { toastr.success('Schedule saved!'); $('#raw-cron-' + jobId).val(cron); }
+                else toastr.error(r.message);
+            });
+        }
+
+        function runJobNow(jobId) {
+            const btn = $('#btn-run-' + jobId);
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Starting…');
+            $.post('@Url.Action("RunJobNow","Jobs")', { id: jobId }, function (r) {
+                if (r.success) toastr.success('Job triggered!');
+                else { toastr.error(r.message); btn.prop('disabled', false).html('<i class="fas fa-play"></i> Run Now'); }
+            });
+        }
+
+        function pollStatuses() {
+            $.get('@Url.Action("GetJobStatuses","Jobs")', function (data) {
+                data.forEach(function (job) {
+                    const running = job.status === 'Running';
+                    const pct     = running ? (job.progress || 0) : 0;
+
+                    // Animate ring
+                    const cur = parseInt($('#pct-' + job.jobId).text()) || 0;
+                    $({ v: cur }).animate({ v: pct }, {
+                        duration: 800, easing: 'swing',
+                        step: v => setRing(job.jobId, Math.ceil(v)),
+                        complete: () => setRing(job.jobId, pct)
+                    });
+                    $('#ring-' + job.jobId).toggleClass('r-run', running);
+
+                    // Card class
+                    const card    = $('#card-' + job.jobId);
+                    const enabled = $('.job-toggle[data-id="' + job.jobId + '"]').is(':checked');
+                    card.removeClass('running disabled');
+                    if (!enabled) card.addClass('disabled');
+                    else if (running) card.addClass('running');
+
+                    // Status + button
+                    if (running) {
+                        setStatus(job.jobId, 'Running', 's-running');
+                        $('#btn-run-' + job.jobId).prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Running');
+                    } else {
+                        setStatus(job.jobId, enabled ? (job.status || 'Idle') : 'Disabled', enabled ? 's-idle' : 's-disabled');
+                        $('#btn-run-' + job.jobId).prop('disabled', false).html('<i class="fas fa-play"></i> Run Now');
+                    }
+                    $('#lastrun-' + job.jobId).text(job.lastRun);
+                    $('#nextrun-' + job.jobId).text(job.nextRun);
+                });
+            });
+        }
+
+        function loadMetrics() {
+            $.get('@Url.Action("GetJobMetrics","Jobs")', function (d) {
+                $('#metric-total-runs').text(d.totalRuns);
+                $('#metric-fail-rate').text(d.failRate + '%');
+                $('#metric-avg-time').text(d.avgTime + 's');
+                $('#metric-retry-rate').text(d.retryRate + '%');
+            });
+        }
+
+        function initChart() {
+            const ctx  = document.getElementById('jobPerformanceChart').getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 300);
+            grad.addColorStop(0, 'rgba(99,102,241,0.25)');
+            grad.addColorStop(1, 'rgba(99,102,241,0)');
+
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Duration (seconds)',
+                        data: [],
+                        borderColor: '#6366f1',
+                        backgroundColor: grad,
+                        borderWidth: 2.5, fill: true, tension: 0.4,
+                        pointBackgroundColor: '#6366f1',
+                        pointBorderColor: '#fff', pointBorderWidth: 2,
+                        pointRadius: 4, pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: '#374151', font: { size: 12 } } },
+                        tooltip: {
+                            backgroundColor: '#fff', borderColor: '#e5e7eb', borderWidth: 1,
+                            titleColor: '#111827', bodyColor: '#6b7280', padding: 12,
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f3f4f6' },
+                            ticks: { color: '#9ca3af', font: { size: 11 } },
+                            title: { display: true, text: 'Duration (s)', color: '#9ca3af', font: { size: 11 } }
+                        },
+                        x: {
+                            grid: { color: '#f9fafb' },
+                            ticks: { color: '#9ca3af', font: { size: 11 }, maxTicksLimit: 8 },
+                            title: { display: true, text: 'Executed At', color: '#9ca3af', font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+            const first = $('#report-job-select').val();
+            if (first) updateChart(first);
+        }
+
+        function updateChart(jobId) {
+            if (!jobId) return;
+            $.get('@Url.Action("GetPerformanceReportData","Jobs")', { id: jobId }, function (data) {
+                performanceChart.data.labels = data.map(d => d.executedAt);
+                performanceChart.data.datasets[0].data = data.map(d => d.durationSeconds);
+                performanceChart.update();
+            });
+        }
+    </script>
+}

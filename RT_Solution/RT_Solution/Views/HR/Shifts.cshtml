@@ -1,0 +1,14 @@
+@model IEnumerable<DataBaseLayer.Models.EmployeeShift>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Shift Management";
+}
+
+<div class="container-fluid py-4 text-center">
+    <div class="py-5 bg-white shadow-sm rounded-lg" style="border-radius: 15px;">
+        <img src="https://img.icons8.com/clouds/200/000000/clock.png" alt="clock" class="mb-4">
+        <h3 class="font-weight-bold">Shift Management</h3>
+        <p class="text-muted mb-4">Coming soon: Define working hours and assign them to employees.</p>
+        <a href="@Url.Action("Index")" class="btn btn-primary rounded-pill px-5 shadow">Back to HR Dashboard</a>
+    </div>
+</div>

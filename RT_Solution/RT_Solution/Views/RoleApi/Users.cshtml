@@ -1,0 +1,142 @@
+@model IEnumerable<DataBaseLayer.Models.User>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "User Management";
+    var canAdd    = (bool)(ViewData["CanAdd"]    ?? false);
+    var canEdit   = (bool)(ViewData["CanEdit"]   ?? false);
+    var canDelete = (bool)(ViewData["CanDelete"] ?? false);
+}
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="m-0 text-dark"><i class="fas fa-users mr-2"></i> User Management</h2>
+                <p class="text-muted">Manage system users, their details, and role assignments.</p>
+            </div>
+            @if (canAdd)
+            {
+                <a asp-action="UserForm" asp-controller="RoleApi" class="btn btn-primary shadow-sm px-4">
+                    <i class="fas fa-user-plus mr-1"></i> Add New User
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped" id="tblUsers">
+                    <thead class="bg-light">
+                        <tr>
+                            <th width="5%">ID</th>
+                            <th style="width: 50px;">Pic</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th width="10%">Active</th>
+                            <th width="15%" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null)
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.UserId</td>
+                                    <td class="text-center">
+                                        @if (!string.IsNullOrEmpty(item.ProfileImage))
+                                        {
+                                            <img src="~/uploads/profiles/@item.ProfileImage" class="img-circle elevation-1" style="width: 35px; height: 35px; object-fit: cover;" alt="User">
+                                        }
+                                        else
+                                        {
+                                            <img src="~/admin/dist/img/avatar5.png" class="img-circle elevation-1" style="width: 35px; height: 35px; object-fit: cover;" alt="User">
+                                        }
+                                    </td>
+                                    <td class="font-weight-bold">@item.Username</td>
+                                    <td>@item.Email</td>
+                                    <td>
+                                        <span class="badge badge-primary">@item.Role</span>
+                                    </td>
+                                    <td>
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle mr-1"></i>Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-secondary px-2 py-1"><i class="fas fa-ban mr-1"></i>Inactive</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (canEdit)
+                                        {
+                                            <a asp-action="UserForm" asp-controller="RoleApi" asp-route-id="@item.UserId" class="btn btn-sm btn-info mx-1" title="Edit User">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        }
+                                        @if (canDelete)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-danger mx-1" onclick="deleteItem(@item.UserId)" title="Delete User">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        }
+                                        @if (!canEdit && !canDelete)
+                                        {
+                                            <span class="badge badge-secondary"><i class="fas fa-eye"></i> View Only</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#tblUsers').DataTable({
+                "responsive": true,
+                "autoWidth": false,
+                "order": [[0, "desc"]]
+            });
+        });
+
+        function deleteItem(id) {
+            swal({
+              title: "Are you sure?",
+              text: "Once deleted, this user will lose all access to the system!",
+              icon: "warning",
+              buttons: true,
+              dangerMode: true,
+            })
+            .then((willDelete) => {
+              if (willDelete) {
+                  $.ajax({
+                      url: '@Url.Action("DeleteUser", "RoleApi")',
+                      type: 'POST',
+                      data: { id: id },
+                      success: function (result) {
+                          if (result.success) {
+                              swal("Deleted!", "User has been removed.", "success").then(() => {
+                                  location.reload();
+                              });
+                          } else {
+                              swal("Error", result.message, "error");
+                          }
+                      },
+                      error: function() {
+                          swal("Error", "Server error occurred while deleting.", "error");
+                      }
+                  });
+              }
+            });
+        }
+    </script>
+}

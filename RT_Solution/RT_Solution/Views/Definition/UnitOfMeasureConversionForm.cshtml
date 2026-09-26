@@ -1,0 +1,100 @@
+@model DataBaseLayer.Models.UnitOfMeasureConversion
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = Model.ConversionId > 0 ? "Edit Conversion" : "Add New Conversion";
+    var products = ViewBag.Products as IEnumerable<DataBaseLayer.Models.Product> ?? new List<DataBaseLayer.Models.Product>();
+    var uoms = ViewBag.Uoms as IEnumerable<string> ?? new List<string>();
+}
+
+<div class="container-fluid">
+    <form asp-action="UpsertUnitOfMeasureConversion" method="post">
+        <input type="hidden" asp-for="ConversionId" />
+
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="m-0 text-dark"><i class="fas fa-exchange-alt mr-2"></i> @ViewData["Title"]</h2>
+                    <p class="text-muted">Define how different units relate to each other for specific products.</p>
+                </div>
+                <div>
+                    <a asp-action="UnitOfMeasureConversionList" asp-controller="Definition" class="btn btn-secondary shadow-sm mr-2">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to List
+                    </a>
+                    <button type="submit" class="btn btn-primary shadow-sm px-4">
+                        <i class="fas fa-save mr-1"></i> Save Conversion
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-primary"><i class="fas fa-calculator mr-2"></i> Conversion Logic</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Product <span class="text-danger">*</span></label>
+                            <select asp-for="ProductId" class="form-control select2" required>
+                                <option value="">-- Select Product --</option>
+                                @foreach (var p in products)
+                                {
+                                    <option value="@p.ProductId">@p.ProductName (@p.ProductCode)</option>
+                                }
+                            </select>
+                        </div>
+                        
+                        <div class="row align-items-center bg-light p-3 rounded mb-3">
+                            <div class="col-md-4">
+                                <label class="font-weight-bold">From Unit</label>
+                                <select asp-for="FromUom" class="form-control" required>
+                                    <option value="">-- From --</option>
+                                    @foreach (var u in uoms)
+                                    {
+                                        <option value="@u">@u</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-1 text-center pt-4">
+                                <i class="fas fa-equals fa-2x text-muted"></i>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="font-weight-bold">Factor</label>
+                                <input type="number" step="0.0001" asp-for="ConversionFactor" class="form-control" placeholder="1.00" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="font-weight-bold">To Unit (Base)</label>
+                                <select asp-for="ToUom" class="form-control" required>
+                                    <option value="">-- To --</option>
+                                    @foreach (var u in uoms)
+                                    {
+                                        <option value="@u">@u</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info py-2 mb-0">
+                            <i class="fas fa-info-circle mr-2"></i> 
+                            <strong>Example:</strong> 1 <strong>Box</strong> = 12 <strong>Pieces</strong>. (Factor = 12.00)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-secondary"><i class="fas fa-question-circle mr-2"></i> Usage</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-0">
+                            These conversions allow the system to automatically calculate stock quantities when you buy in bulk (e.g. Boxes) but sell in units (e.g. Pieces).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

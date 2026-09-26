@@ -1,0 +1,198 @@
+{
+  "main": {
+    "id": "4b4830e417b34e71",
+    "type": "split",
+    "children": [
+      {
+        "id": "db1659d84ab5dd36",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "f4e24ad103d25ca2",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "New tab"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "b0997d51fe8695e2",
+    "type": "split",
+    "children": [
+      {
+        "id": "8b402f08126cb5e5",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "13664ca89c6f92cc",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "8c579c59e79acfc3",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "37b9b1ab0c01483b",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "04aa87f41bd37c72",
+    "type": "split",
+    "children": [
+      {
+        "id": "698a1dc34bd77d03",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a1f98ff44e36ae8e",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "bd5bc84a3e8a488c",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "97cc0cd67ae1f0f8",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "825e8b10ac6a3d1b",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "c9c2a010bdbf949a",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "canvas:Create new canvas": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "f4e24ad103d25ca2",
+  "lastOpenFiles": [
+    "notes/Accounting.md",
+    "docs/en/agent-sdk/streaming-vs-single-mode.md",
+    "2026-07-10.md",
+    "Untitled 1.canvas",
+    "en/plugin-marketplaces.md",
+    "en",
+    "Untitled.canvas",
+    "notes/Pasted markdown.md",
+    "notes/RT_Solution_Obsidian_Home.md",
+    "Cashier Shift Management.md",
+    "docs/en/authentication.md",
+    "CHANGELOG.md",
+    "notes",
+    "New folder",
+    "README.md",
+    "DIAGRAMS.md"
+  ]
+}

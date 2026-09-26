@@ -1,0 +1,183 @@
+@model List<DataBaseLayer.Models.AccountSetup>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Account Setup";
+    var accounts = ViewBag.Accounts as List<DataBaseLayer.Models.ChartOfAccount> ?? new List<DataBaseLayer.Models.ChartOfAccount>();
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-sliders-h text-primary mr-2"></i> Account Setup</h1>
+                <p class="text-muted mb-0">Configure dynamic system-wide account mappings for automatic journal postings.</p>
+            </div>
+            <div>
+                <a href="@Url.Action("Settings", "Definition")" class="btn btn-secondary shadow-sm">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to Settings
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm border-left-success" role="alert">
+            <i class="fas fa-check-circle mr-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h5 class="m-0 font-weight-bold text-primary"><i class="fas fa-link mr-2"></i> Dynamic Mappings</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="SaveSetup" method="post" class="needs-validation" novalidate>
+                        <div class="setup-items">
+                            @foreach (var setup in Model)
+                            {
+                                var displayName = setup.AccountKey switch
+                                {
+                                    "Inventory" => "Inventory / Purchase Account",
+                                    "Sales" => "Sales Revenue Account",
+                                    "SalesReturn" => "Sales Return Account",
+                                    "Receivable" => "Accounts Receivable Account",
+                                    "COGS" => "Cost of Goods Sold (COGS) Account",
+                                    "Payable" => "Accounts Payable Account",
+                                    "Expense" => "Default Expense Account",
+                                    "Cash" => "Cash Account",
+                                    "Bank" => "Bank Account",
+                                    _ => setup.AccountKey
+                                };
+
+                                var description = setup.AccountKey switch
+                                {
+                                    "Inventory" => "This account is debited when purchase invoices are approved to record stock addition.",
+                                    "Sales" => "This account is credited when sales checkout is completed to record revenue.",
+                                    "SalesReturn" => "This account is debited when sales returns are processed to record sales return adjustments.",
+                                    "Receivable" => "This account is debited when sales checkout is completed to record customer receivables.",
+                                    "COGS" => "This account is debited when sales are completed to record cost of goods sold.",
+                                    "Payable" => "This account is credited when purchase invoices are approved to record supplier payables.",
+                                    "Expense" => "This account is debited when operational expenses are posted.",
+                                    "Cash" => "This account is credited when expenses are paid by Cash.",
+                                    "Bank" => "This account is credited when expenses are paid by Bank.",
+                                    _ => "System key used in general ledger postings."
+                                };
+
+                                var icon = setup.AccountKey switch
+                                {
+                                    "Inventory" => "fa-boxes text-warning",
+                                    "Sales" => "fa-cash-register text-success",
+                                    "SalesReturn" => "fa-undo-alt text-danger",
+                                    "Receivable" => "fa-hand-holding-usd text-primary",
+                                    "COGS" => "fa-book-open text-danger",
+                                    "Payable" => "fa-file-invoice-dollar text-info",
+                                    "Expense" => "fa-wallet text-danger",
+                                    "Cash" => "fa-money-bill-wave text-success",
+                                    "Bank" => "fa-university text-primary",
+                                    _ => "fa-cog text-secondary"
+                                };
+
+                                <div class="setup-row p-3 mb-3 border rounded shadow-xs d-flex align-items-center justify-content-between transition-hover">
+                                    <div class="d-flex align-items-center flex-grow-1 mr-4">
+                                        <div class="icon-circle bg-light d-flex align-items-center justify-content-center mr-3 shadow-xs" style="width: 48px; height: 48px; border-radius: 50%;">
+                                            <i class="fas @icon fa-lg"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="font-weight-bold text-dark mb-1">@displayName</h6>
+                                            <small class="text-muted d-block leading-tight">@description</small>
+                                            <span class="badge badge-light border text-monospace mt-1">Key: @setup.AccountKey</span>
+                                        </div>
+                                    </div>
+                                    <div style="width: 320px;">
+                                        <label class="sr-only">Account</label>
+                                        <select name="mappings[@setup.AccountKey]" class="form-control select2-setup" required>
+                                            <option value="">-- Select Chart of Account --</option>
+                                            @foreach (var acc in accounts)
+                                            {
+                                                <option value="@acc.AccountId" selected="@(acc.AccountId == setup.AccountId ? "selected" : null)">
+                                                    @acc.AccountCode - @acc.AccountName
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="text-right border-top pt-3 mt-4">
+                            <button type="submit" class="btn btn-primary px-4 shadow-sm font-weight-bold transition-button">
+                                <i class="fas fa-save mr-1"></i> Save Configurations
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 border-left-primary mb-4">
+                <div class="card-body">
+                    <h6 class="font-weight-bold text-primary mb-2"><i class="fas fa-info-circle mr-1"></i> Why is this important?</h6>
+                    <p class="text-muted small leading-relaxed mb-0">
+                        Hardcoding ledger accounts causes rigid posting logic and complex schema errors when accounts are renamed or deleted in the Chart of Accounts.
+                    </p>
+                    <hr class="my-3">
+                    <p class="text-muted small leading-relaxed mb-0">
+                        By mapping functional keys like <strong class="text-dark">Inventory</strong> or <strong class="text-dark">Sales</strong> to specific Chart of Accounts records, voucher operations remain dynamic, robust, and completely configurable.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 font-weight-bold text-secondary"><i class="fas fa-shield-alt mr-2"></i> Integrity Checks</h6>
+                </div>
+                <div class="card-body small text-muted">
+                    <div class="d-flex align-items-start mb-2">
+                        <i class="fas fa-check-circle text-success mt-1 mr-2"></i>
+                        <span>All operations verify mapped account codes exist in the Chart of Accounts before voucher posts.</span>
+                    </div>
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-check-circle text-success mt-1 mr-2"></i>
+                        <span>Attempts to delete mapped accounts will warn about dependency errors or system configuration locks.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .transition-hover {
+        transition: all 0.2s ease-in-out;
+    }
+    .transition-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.125rem 0.8rem rgba(0, 0, 0, 0.075) !important;
+        border-color: #4e73df !important;
+    }
+    .transition-button {
+        transition: all 0.15s ease-in-out;
+    }
+    .transition-button:hover {
+        transform: scale(1.02);
+    }
+    .shadow-xs {
+        box-shadow: 0 .125rem .25rem rgba(0,0,0,.04)!important;
+    }
+    .text-monospace {
+        font-family: SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+    }
+    .leading-relaxed {
+        line-height: 1.6;
+    }
+    .leading-tight {
+        line-height: 1.35;
+    }
+</style>

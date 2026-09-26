@@ -1,0 +1,309 @@
+@model IEnumerable<DataBaseLayer.Models.StockMovement>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Product Opening Setup";
+
+    var products = ViewBag.Products as List<DataBaseLayer.Models.Product> ?? new List<DataBaseLayer.Models.Product>();
+    var locations = ViewBag.Locations as List<DataBaseLayer.Models.Location> ?? new List<DataBaseLayer.Models.Location>();
+    var productDict = ViewBag.ProductDict as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var locationDict = ViewBag.LocationDict as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<style>
+    .opening-card {
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    }
+    
+    .form-label-bold {
+        font-weight: 700;
+        color: #475569;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
+    }
+
+    .form-control-premium {
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        padding: 10px 14px;
+        transition: all 0.2s ease;
+    }
+
+    .form-control-premium:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .btn-premium {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        border: none;
+        color: white;
+        font-weight: 600;
+        padding: 12px 24px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        transition: all 0.2s ease;
+    }
+
+    .btn-premium:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
+        color: white;
+    }
+
+    .info-box-premium {
+        background-color: #eff6ff;
+        border-left: 4px solid #3b82f6;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 20px;
+    }
+
+    .table-premium th {
+        background-color: #f8fafc;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: #475569;
+        letter-spacing: 0.05em;
+        border-bottom: 2px solid #e2e8f0;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="mb-4">
+        <h1 class="h3 mb-0 text-gray-800 font-weight-bold"><i class="fas fa-arrow-alt-circle-right mr-2 text-primary"></i> Product Opening Stock Setup</h1>
+        <p class="text-muted">Define opening balances for products at specific locations. Stock levels and batches will be auto-calculated.</p>
+    </div>
+
+    <div class="row">
+        <!-- Input Form -->
+        <div class="col-lg-7 mb-4">
+            <div class="card opening-card shadow-sm">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h5 class="m-0 font-weight-bold text-gray-800"><i class="fas fa-edit mr-2 text-primary"></i> Record Opening Balance</h5>
+                </div>
+                <div class="card-body">
+                    <form id="openingStockForm" onsubmit="saveOpeningStock(event)">
+                        <div class="row">
+                            <div class="col-md-12 form-group mb-3">
+                                <label class="form-label-bold">Select Product <span class="text-danger">*</span></label>
+                                <select id="ProductId" class="form-control select2 form-control-premium" required onchange="handleProductChange()">
+                                    <option value="">-- Choose Product --</option>
+                                    @foreach (var prod in products)
+                                    {
+                                        <option value="@prod.ProductId" data-batch="@(prod.TrackBatches ? "true" : "false")" data-perishable="@(prod.IsPerishable ? "true" : "false")" data-cost="@prod.CostPrice">
+                                            @prod.ProductName (@prod.ProductCode)
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 form-group mb-3">
+                                <label class="form-label-bold">Target Location <span class="text-danger">*</span></label>
+                                <select id="LocationId" class="form-control form-control-premium" required>
+                                    <option value="">-- Choose Location --</option>
+                                    @foreach (var loc in locations)
+                                    {
+                                        <option value="@loc.LocationId">@loc.LocationName</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6 form-group mb-3">
+                                <label class="form-label-bold">Unit Cost Price ($)</label>
+                                <input type="number" step="0.01" id="UnitCost" class="form-control form-control-premium" placeholder="0.00" min="0" />
+                                <small class="text-muted">Defaults to product cost price if blank.</small>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 form-group mb-3">
+                                <label class="form-label-bold">Opening Quantity <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" id="Quantity" class="form-control form-control-premium" placeholder="e.g. 100" min="0.01" required />
+                            </div>
+
+                            <div class="col-md-6 form-group mb-3" id="expiryGroup" style="display:none;">
+                                <label class="form-label-bold">Expiry Date</label>
+                                <input type="date" id="ExpiryDate" class="form-control form-control-premium" />
+                                <small class="text-muted">Specify for perishable/batch tracking.</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <label class="form-label-bold">Notes / Comments</label>
+                            <textarea id="Notes" class="form-control form-control-premium" rows="3" placeholder="Enter reference notes here..."></textarea>
+                        </div>
+
+                        <div class="text-right">
+                            <button type="submit" class="btn-premium">
+                                <i class="fas fa-save mr-2"></i> Save Opening Stock
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar / Contextual Details -->
+        <div class="col-lg-5 mb-4">
+            <div class="card opening-card shadow-sm bg-white h-100">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h5 class="m-0 font-weight-bold text-gray-800"><i class="fas fa-info-circle mr-2 text-info"></i> Batch Splitting Rules</h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-box-premium">
+                        <h6 class="font-weight-bold text-primary mb-2"><i class="fas fa-magic mr-1"></i> Auto-Batch Creation</h6>
+                        <p class="small text-gray-700 mb-0">If Batch Tracking is enabled for the product, the system automatically creates inventory lot records matching this entry.</p>
+                    </div>
+
+                    <div class="info-box-premium" style="background-color: #f0fdf4; border-left-color: #22c55e;">
+                        <h6 class="font-weight-bold text-success mb-2"><i class="fas fa-boxes mr-1"></i> Batch Size Split</h6>
+                        <p class="small text-gray-700 mb-0">If a <strong>Batch Size</strong> (e.g. 10) is set on the Product form, entering 100 items will automatically divide them into 10 separate batches of size 10 in inventory.</p>
+                    </div>
+
+                    <div class="info-box-premium" style="background-color: #fef3c7; border-left-color: #f59e0b;">
+                        <h6 class="font-weight-bold text-warning mb-2"><i class="fas fa-history mr-1"></i> Ledger Audit Trail</h6>
+                        <p class="small text-gray-700 mb-0">Every opening setup creates a stock movement log referenced as <strong>OPENING-STOCK</strong> to preserve clear balance accounting sheets.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="card opening-card shadow-sm">
+        <div class="card-header bg-white py-3 border-bottom-0 d-flex justify-content-between align-items-center">
+            <h5 class="m-0 font-weight-bold text-gray-800"><i class="fas fa-history mr-2 text-secondary"></i> Recent Opening Stock Entries</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-premium mb-0 align-middle" id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Date Recorded</th>
+                            <th>Product Name</th>
+                            <th>Location</th>
+                            <th class="text-right">Quantity</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var move in Model)
+                            {
+                                var prodName = productDict.ContainsKey(move.ProductId) ? productDict[move.ProductId] : "Product #" + move.ProductId;
+                                var locName = locationDict.ContainsKey(move.LocationId) ? locationDict[move.LocationId] : "Location #" + move.LocationId;
+                                <tr>
+                                    <td>@move.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                                    <td class="font-weight-bold text-gray-800">@prodName</td>
+                                    <td><i class="fas fa-map-marker-alt text-primary mr-1"></i> @locName</td>
+                                    <td class="text-right font-weight-bold text-success">+@move.Quantity.ToString("N2")</td>
+                                    <td class="text-muted small">@move.Notes</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No opening setup logs recorded yet.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({
+                placeholder: "-- Choose Product --",
+                allowClear: true,
+                width: '100%'
+            });
+
+            $('#historyTable').DataTable({
+                "order": [[0, "desc"]],
+                "pageLength": 10
+            });
+        });
+
+        function handleProductChange() {
+            var selectedOption = $('#ProductId option:selected');
+            var isBatch = selectedOption.data('batch') === true;
+            var isPerishable = selectedOption.data('perishable') === true;
+            var cost = selectedOption.data('cost') || 0;
+
+            if (isBatch || isPerishable) {
+                $('#expiryGroup').slideDown();
+            } else {
+                $('#expiryGroup').slideUp();
+                $('#ExpiryDate').val('');
+            }
+
+            if (cost > 0) {
+                $('#UnitCost').val(parseFloat(cost).toFixed(2));
+            } else {
+                $('#UnitCost').val('');
+            }
+        }
+
+        function saveOpeningStock(e) {
+            e.preventDefault();
+
+            var model = {
+                ProductId: parseInt($('#ProductId').val()),
+                LocationId: parseInt($('#LocationId').val()),
+                Quantity: parseFloat($('#Quantity').val()),
+                UnitCost: parseFloat($('#UnitCost').val()) || 0,
+                ExpiryDate: $('#ExpiryDate').val() ? $('#ExpiryDate').val() : null,
+                Notes: $('#Notes').val()
+            };
+
+            if (!model.ProductId || !model.LocationId || isNaN(model.Quantity) || model.Quantity <= 0) {
+                swal("Error", "Please fill in all required fields with valid values.", "error");
+                return;
+            }
+
+            swal({
+                title: "Confirm Opening Stock?",
+                text: "This will add the specified quantity as opening stock and create necessary tracking batches. This transaction cannot be undone. Continue?",
+                icon: "warning",
+                buttons: true,
+                dangerMode: false,
+            })
+            .then((willSave) => {
+                if (willSave) {
+                    $.ajax({
+                        url: '@Url.Action("SaveProductOpening", "Inventory")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(model),
+                        success: function(res) {
+                            if (res.success) {
+                                swal("Success", res.message, "success").then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                swal("Error", res.message, "error");
+                            }
+                        },
+                        error: function() {
+                            swal("Error", "A server error occurred during save operations.", "error");
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

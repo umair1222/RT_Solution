@@ -1,0 +1,114 @@
+@model IEnumerable<DataBaseLayer.Models.Payroll>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Payroll Management";
+}
+
+<style>
+    .payroll-card { border: none; border-radius: 15px; }
+    .badge-paid { background-color: #d1fae5; color: #065f46; font-size: 0.7rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+    .badge-pending { background-color: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="font-weight-bold text-gray-800 mb-1">Payroll Processing</h2>
+            <p class="text-muted small mb-0">Generate and manage monthly salary payments for staff.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <select id="payMonth" class="form-control form-control-sm rounded-pill px-3 mr-2" style="width: 150px;">
+                <option value="5">May 2026</option>
+                <option value="6">June 2026</option>
+            </select>
+            <button onclick="generatePayroll()" class="btn btn-primary rounded-pill px-4 shadow">
+                <i class="fas fa-magic mr-2"></i> Generate Monthly Payroll
+            </button>
+        </div>
+    </div>
+
+    <div class="card payroll-card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="payrollTable">
+                    <thead class="bg-light">
+                        <tr class="text-gray-500 small text-uppercase font-weight-bold">
+                            <th class="border-0 pl-4">Employee</th>
+                            <th class="border-0">Month</th>
+                            <th class="border-0">Basic Salary</th>
+                            <th class="border-0">Deductions</th>
+                            <th class="border-0">Net Salary</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0 text-center pr-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr>
+                                <td class="pl-4">
+                                    <div class="font-weight-bold text-gray-800">@p.Employee?.FirstName @p.Employee?.LastName</div>
+                                    <div class="small text-muted">@p.Employee?.EmployeeCode</div>
+                                </td>
+                                <td>@p.PayrollMonth.ToString("MMM yyyy")</td>
+                                <td>@((p.BasicSalary ?? 0).ToString("N2"))</td>
+                                <td class="text-danger">- @((p.Deductions ?? 0).ToString("N2"))</td>
+                                <td class="font-weight-bold text-primary">@((p.NetSalary ?? 0).ToString("N2"))</td>
+                                <td>
+                                    <span class="badge-@(p.PaymentStatus == "Paid" ? "paid" : "pending")">
+                                        @p.PaymentStatus.ToUpper()
+                                    </span>
+                                </td>
+                                <td class="text-center pr-4">
+                                    @if (p.PaymentStatus != "Paid")
+                                    {
+                                        <button class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="processPayment(@p.PayrollId)">
+                                            Pay Now
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-light rounded-pill px-3">
+                                            <i class="fas fa-print mr-1"></i> Slip
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted small">No payroll records found for the selected period.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function generatePayroll() {
+            var month = $('#payMonth').val();
+            swal({
+                title: "Confirm Generation",
+                text: "Generate payroll for the selected month?",
+                icon: "info",
+                buttons: true
+            }).then((willGenerate) => {
+                if (willGenerate) {
+                    $.post('@Url.Action("GeneratePayroll")', { month: month, year: 2026 }, function(r) {
+                        if (r.success) location.reload();
+                        else swal("Error", "Generation failed", "error");
+                    });
+                }
+            });
+        }
+
+        function processPayment(id) {
+            swal("Processing...", "Integration with Vouchers coming next!", "info");
+        }
+    </script>
+}

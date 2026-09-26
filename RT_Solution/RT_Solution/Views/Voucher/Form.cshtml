@@ -1,0 +1,275 @@
+@model DataBaseLayer.Models.Voucher
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    var typeMap = new Dictionary<string, (string Label, string Icon, string Color)> {
+        ["JV"]  = ("Journal Voucher",      "fa-book",             "#6366f1"),
+        ["BPV"] = ("Bank Payment Voucher", "fa-university",       "#ef4444"),
+        ["BRV"] = ("Bank Receipt Voucher", "fa-piggy-bank",       "#10b981"),
+        ["CPV"] = ("Cash Payment Voucher", "fa-money-bill",       "#f59e0b"),
+        ["CRV"] = ("Cash Receipt Voucher", "fa-hand-holding-usd", "#3b82f6"),
+    };
+    var ti = typeMap.ContainsKey(Model.VoucherType) ? typeMap[Model.VoucherType] : ("Voucher","fa-file","#6b7280");
+    ViewData["Title"] = ti.Item1;
+    var accounts = ViewBag.Accounts as IEnumerable<DataBaseLayer.Models.ChartOfAccount> ?? new List<DataBaseLayer.Models.ChartOfAccount>();
+    var isApproved = Model.Status == "Approved";
+    var isPending  = Model.Status == "Pending";
+    // Manual vouchers created from this form require approval. System vouchers are auto-approved.
+    var isManual   = Model.Source != "System";
+    var isReadOnly = isApproved || !isManual; // System-generated vouchers are always read-only here
+}
+<style>
+.voucher-form { font-family:'Inter',sans-serif; }
+.v-header { padding:22px 28px; border-radius:14px; color:#fff; margin-bottom:24px; }
+.lines-table th { font-size:.72rem; text-transform:uppercase; color:#94a3b8; font-weight:700; border-top:none; }
+.lines-table td { vertical-align:middle; padding:8px 6px; }
+.lines-table input, .lines-table select { border-radius:8px; border:1.5px solid #e2e8f0; padding:7px 10px; font-size:.88rem; }
+.lines-table input:focus, .lines-table select:focus { border-color:#6366f1; outline:none; box-shadow:0 0 0 3px rgba(99,102,241,.12); }
+.totals-row { background:#f8fafc; font-weight:700; }
+.balance-ok   { background:#d1fae5; color:#065f46; border-radius:8px; padding:8px 16px; font-weight:700; }
+.balance-fail { background:#fee2e2; color:#991b1b; border-radius:8px; padding:8px 16px; font-weight:700; }
+.btn-add-line { border:2px dashed #cbd5e1; border-radius:10px; color:#94a3b8; width:100%;
+    background:none; padding:8px; font-size:.85rem; transition:all .15s; }
+.btn-add-line:hover { border-color:#6366f1; color:#6366f1; }
+.card-form { border:none; border-radius:14px; box-shadow:0 2px 16px rgba(0,0,0,.07); }
+.form-label-sm { font-size:.72rem; text-transform:uppercase; font-weight:700; color:#64748b; letter-spacing:.04em; }
+.readonly-badge { background:#e0e7ff; color:#3730a3; padding:2px 10px; border-radius:6px; font-size:.75rem; font-weight:700; }
+</style>
+
+<div class="voucher-form container-fluid py-3">
+
+    <div class="v-header" style="background:linear-gradient(135deg, @ti.Item3, @ti.Item3)">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <div class="d-flex align-items-center gap-3">
+                    <i class="fas @ti.Item2 fa-2x opacity-75 mr-3"></i>
+                    <div>
+                        <h2 class="mb-0 font-weight-800">@ti.Item1</h2>
+                        <div class="opacity-75 small">
+                            @Model.VoucherNumber
+                            @if (isApproved) { <span class="badge badge-success ml-2">APPROVED</span> }
+                            else if (isPending) { <span class="badge badge-warning text-dark ml-2">PENDING APPROVAL</span> }
+                            @if (isManual) {
+                                <span class="badge ml-2" style="background:rgba(255,255,255,.25);color:#fff"><i class="fas fa-user mr-1"></i>Manual Entry</span>
+                            } else {
+                                <span class="badge ml-2" style="background:rgba(255,255,255,.25);color:#fff"><i class="fas fa-cogs mr-1"></i>System Generated</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <a href="@Url.Action("Index","Voucher")" class="btn btn-light btn-sm"><i class="fas fa-arrow-left mr-1"></i>Back</a>
+        </div>
+    </div>
+
+    <!-- Header Fields -->
+    <div class="card card-form mb-4">
+        <div class="card-body">
+            @if (!isManual)
+            {
+                <div class="alert" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;border-radius:10px;font-size:.85rem">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    <strong>System-Generated Voucher</strong> — This voucher was created automatically by another module
+                    (e.g. Sales, Purchase) and has already been posted directly to the ledger. It cannot be edited here.
+                </div>
+            }
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label-sm">Voucher Number</label>
+                    <input id="VoucherNumber" class="form-control bg-light" value="@Model.VoucherNumber" readonly>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-sm">Date</label>
+                    <input id="VoucherDate" type="date" class="form-control" value="@Model.VoucherDate.ToString("yyyy-MM-dd")" @(isReadOnly ? "disabled" : "")>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-sm">Reference</label>
+                    <input id="Reference" class="form-control" placeholder="Cheque No., Invoice No.…" value="@Model.Reference" @(isReadOnly ? "disabled" : "")>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-sm">Status</label>
+                    <div class="form-control bg-light font-weight-bold @(isApproved ? "text-success" : "text-warning")">@Model.Status</div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12">
+                    <label class="form-label-sm">Narration / Description</label>
+                    <textarea id="Narration" class="form-control" rows="2" placeholder="Enter voucher narration…" @(isReadOnly ? "disabled" : "")>@Model.Narration</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lines -->
+    <div class="card card-form mb-4">
+        <div class="card-body p-0">
+            <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="font-weight-bold mb-0"><i class="fas fa-list-ul mr-2 text-primary"></i>Voucher Lines</h6>
+                <div id="balanceIndicator" class="small"></div>
+            </div>
+            <div class="table-responsive px-3 py-3">
+                <table class="table lines-table" id="linesTable">
+                    <thead>
+                        <tr>
+                            <th style="width:40%">Account</th>
+                            <th style="width:30%">Description</th>
+                            <th class="text-right" style="width:13%">Debit</th>
+                            <th class="text-right" style="width:13%">Credit</th>
+                            <th style="width:4%"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="linesBody">
+                        @foreach (var line in Model.VoucherLines)
+                        {
+                            <tr class="line-row">
+                                <td>
+                                    <select class="form-control acc-select" @(isReadOnly ? "disabled" : "")>
+                                        <option value="">-- Select Account --</option>
+                                        @foreach (var acc in accounts)
+                                        {
+                                            <option value="@acc.AccountId" selected="@(line.AccountId == acc.AccountId)">
+                                                @acc.AccountCode — @acc.AccountName
+                                            </option>
+                                        }
+                                    </select>
+                                </td>
+                                <td><input class="form-control line-desc" placeholder="Narration…" value="@line.Description" @(isReadOnly ? "disabled" : "")></td>
+                                <td><input type="number" class="form-control text-right dr" step="0.01" value="@line.Debit" onchange="calcTotals()" @(isReadOnly ? "disabled" : "")></td>
+                                <td><input type="number" class="form-control text-right cr" step="0.01" value="@line.Credit" onchange="calcTotals()" @(isReadOnly ? "disabled" : "")></td>
+                                <td>@if(!isReadOnly){<button type="button" class="btn btn-sm btn-link text-danger" onclick="$(this).closest('tr').remove();calcTotals()"><i class="fas fa-times"></i></button>}</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="totals-row">
+                            <td colspan="2" class="text-right px-4">Totals</td>
+                            <td class="text-right"><span id="totDr">0.00</span></td>
+                            <td class="text-right"><span id="totCr">0.00</span></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                @if (!isReadOnly)
+                {
+                    <button type="button" class="btn-add-line mt-2" onclick="addLine()">
+                        <i class="fas fa-plus mr-1"></i> Add Line
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* Action buttons: only shown for manual vouchers that are not yet approved *@
+    @if (isManual && !isApproved)
+    {
+        <div class="d-flex justify-content-end gap-3" style="gap:12px">
+            @if (isPending)
+            {
+                <button class="btn btn-outline-secondary px-4" onclick="saveVoucher(false)">
+                    <i class="fas fa-undo mr-1"></i> Revert to Draft
+                </button>
+                <button class="btn btn-success px-5 shadow" onclick="approveMeNow()">
+                    <i class="fas fa-check-circle mr-1"></i> Approve &amp; Post to Ledger
+                </button>
+            }
+            else
+            {
+                <button class="btn btn-outline-secondary px-4" onclick="saveVoucher(false)">
+                    <i class="fas fa-floppy-disk mr-1"></i> Save as Draft
+                </button>
+                <button class="btn btn-success px-5 shadow" onclick="saveVoucher(true)">
+                    <i class="fas fa-check-circle mr-1"></i> Submit for Approval
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+const accountsData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(accounts.Select(a => new { id = a.AccountId, code = a.AccountCode, name = a.AccountName, type = a.AccountType })));
+const VOUCHER_ID   = @Model.VoucherId;
+const VOUCHER_TYPE = '@Model.VoucherType';
+
+$(function(){ calcTotals(); });
+
+function addLine() {
+    const opts = accountsData.map(a => `<option value="${a.id}">${a.code} — ${a.name}</option>`).join('');
+    const row = `<tr class="line-row">
+        <td><select class="form-control acc-select"><option value="">-- Select Account --</option>${opts}</select></td>
+        <td><input class="form-control line-desc" placeholder="Narration…"></td>
+        <td><input type="number" class="form-control text-right dr" step="0.01" value="0" onchange="calcTotals()"></td>
+        <td><input type="number" class="form-control text-right cr" step="0.01" value="0" onchange="calcTotals()"></td>
+        <td><button type="button" class="btn btn-sm btn-link text-danger" onclick="$(this).closest('tr').remove();calcTotals()"><i class="fas fa-times"></i></button></td>
+    </tr>`;
+    $('#linesBody').append(row);
+}
+
+function calcTotals() {
+    let dr = 0, cr = 0;
+    $('.line-row').each(function() {
+        dr += parseFloat($(this).find('.dr').val()) || 0;
+        cr += parseFloat($(this).find('.cr').val()) || 0;
+    });
+    $('#totDr').text(dr.toFixed(2));
+    $('#totCr').text(cr.toFixed(2));
+    const diff = Math.abs(dr - cr);
+    if (diff < 0.01) {
+        $('#balanceIndicator').html('<span class="balance-ok"><i class="fas fa-check-circle mr-1"></i>Balanced</span>');
+    } else {
+        $('#balanceIndicator').html(`<span class="balance-fail"><i class="fas fa-exclamation-triangle mr-1"></i>Difference: ${diff.toFixed(2)}</span>`);
+    }
+}
+
+function saveVoucher(postVoucher) {
+    const lines = [];
+    let valid = true;
+    $('.line-row').each(function() {
+        const accId = parseInt($(this).find('.acc-select').val());
+        if (!accId) { valid = false; return false; }
+        lines.push({
+            AccountId:   accId,
+            Description: $(this).find('.line-desc').val(),
+            Debit:  parseFloat($(this).find('.dr').val()) || 0,
+            Credit: parseFloat($(this).find('.cr').val()) || 0
+        });
+    });
+    if (!valid) { swal('Error','Please select an account for every line.','error'); return; }
+
+    const payload = {
+        VoucherId:     VOUCHER_ID,
+        VoucherType:   VOUCHER_TYPE,
+        VoucherNumber: $('#VoucherNumber').val(),
+        VoucherDate:   $('#VoucherDate').val(),
+        Reference:     $('#Reference').val(),
+        Narration:     $('#Narration').val(),
+        PostVoucher:   postVoucher,
+        Lines:         lines
+    };
+
+    $.ajax({
+        url: '@Url.Action("Save","Voucher")',
+        type: 'POST', contentType: 'application/json', data: JSON.stringify(payload),
+        success: function(r) {
+            if (r.success) swal('Success', r.message, 'success').then(() => window.location.href = '@Url.Action("Index","Voucher")');
+            else swal('Error', r.message, 'error');
+        }
+    });
+}
+
+// Called from the Approve & Post to Ledger button when the voucher is already Pending
+function approveMeNow() {
+    swal({
+        title: 'Approve Voucher?',
+        text: 'This will post the voucher to the General Ledger immediately.',
+        icon: 'warning',
+        buttons: { cancel: 'Cancel', confirm: { text: 'Yes, Approve & Post', className: 'btn-success' } }
+    }).then(function(ok) {
+        if (!ok) return;
+        $.post('@Url.Action("Approve","Voucher")', { id: VOUCHER_ID }, function(r) {
+            if (r.success) swal('Approved!', r.message, 'success').then(() => window.location.href = '@Url.Action("Index","Voucher")');
+            else swal('Error', r.message, 'error');
+        });
+    });
+}
+</script>
+}

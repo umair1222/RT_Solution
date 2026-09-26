@@ -1,0 +1,282 @@
+@{
+    ViewData["Title"] = "Assign Menus to Roles";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    var canAdd    = (bool)(ViewData["CanAdd"]    ?? false);
+    var canEdit   = (bool)(ViewData["CanEdit"]   ?? false);
+    var canDelete = (bool)(ViewData["CanDelete"] ?? false);
+}
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-12">
+            <h2 class="m-0 text-dark"><i class="fas fa-tasks mr-2"></i> Role Permissions</h2>
+            <p class="text-muted">Configure access rights by assigning menus to specific roles.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Role Selection -->
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h3 class="card-title font-weight-bold"><i class="fas fa-user-tag text-primary mr-2"></i> Select Role</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Target Role <span class="text-danger">*</span></label>
+                        <select id="ddlRoles" class="form-control select2" onchange="loadPermissions()">
+                            <option value="">-- Select a Role --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="alert alert-info mt-3 shadow-sm">
+                <h5><i class="icon fas fa-info"></i> Instructions</h5>
+                Select a role from the dropdown above to load its associated permissions. You can then toggle the specific rights (View, Add, Edit, Delete) for each menu module on the right.
+            </div>
+        </div>
+
+        <!-- Permissions Assignment -->
+        <div class="col-md-8">
+            <div class="card shadow-sm" id="permissionsCard" style="display:none; opacity: 0; transition: opacity 0.5s;">
+                <div class="card-header bg-primary text-white border-0">
+                    <h3 class="card-title font-weight-bold"><i class="fas fa-shield-alt mr-2"></i> Permissions for <span id="lblSelectedRole" class="text-warning text-uppercase"></span></h3>
+                </div>
+                <div class="card-body p-0">
+                    <input type="hidden" id="hdnSelectedRoleId" />
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped m-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th width="40%">Menu Module</th>
+                                    <th width="15%" class="text-center">View</th>
+                                    <th width="15%" class="text-center">Add</th>
+                                    <th width="15%" class="text-center">Edit</th>
+                                    <th width="15%" class="text-center">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody id="permissionsTbody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-light text-right">
+                    @if (canEdit)
+                    {
+                        <button type="button" class="btn btn-success px-4" onclick="savePermissions()">
+                            <i class="fas fa-save mr-1"></i> Save Permissions
+                        </button>
+                    }
+                    @if (!canEdit)
+                    {
+                        <span class="text-muted"><i class="fas fa-lock mr-1"></i> Read-only access — you cannot modify permissions.</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            loadRoleDropdown();
+
+            // Toggle dependencies on checkboxes
+            $(document).on('change', '.chkView', function() {
+                var menuId = $(this).data('menuid');
+                var isChecked = $(this).is(':checked');
+                
+                if (!isChecked) {
+                    // 1. Uncheck everything for all child menus (sub dependency) recursively
+                    $('tr[data-parentid="' + menuId + '"]').each(function() {
+                        $(this).find('input[type="checkbox"]').prop('checked', false);
+                        $(this).find('.chkView').trigger('change');
+                    });
+                    // 2. Uncheck Add, Edit, Delete for this menu itself
+                    $(this).closest('tr').find('.chkAdd, .chkEdit, .chkDelete').prop('checked', false);
+                } else {
+                    // If this is a child menu, auto check the parent menu's View checkbox
+                    var parentId = $(this).closest('tr').data('parentid');
+                    if (parentId) {
+                        $('#v_' + parentId).prop('checked', true).trigger('change');
+                    }
+                }
+            });
+
+            $(document).on('change', '.chkAdd, .chkEdit, .chkDelete', function() {
+                if ($(this).is(':checked')) {
+                    // Auto check View for this menu
+                    var chkView = $(this).closest('tr').find('.chkView');
+                    if (!chkView.is(':checked')) {
+                        chkView.prop('checked', true).trigger('change');
+                    }
+                }
+            });
+        });
+
+        function loadRoleDropdown() {
+            $.ajax({
+                url: '/RoleApi/GetRoles',
+                type: 'GET',
+                success: function (data) {
+                    var ddl = $('#ddlRoles');
+                    ddl.empty();
+                    ddl.append('<option value="">-- Select a Role --</option>');
+                    $.each(data, function (i, role) {
+                        ddl.append('<option value="' + role.roleId + '">' + role.roleName + '</option>');
+                    });
+                },
+                error: function() {
+                    swal("Error", "Failed to load roles.", "error");
+                }
+            });
+        }
+
+        function loadPermissions() {
+            var roleId = $('#ddlRoles').val();
+            var roleName = $("#ddlRoles option:selected").text();
+            
+            if (!roleId) {
+                $('#permissionsCard').css('opacity', '0');
+                setTimeout(() => $('#permissionsCard').hide(), 500);
+                return;
+            }
+
+            $('#lblSelectedRole').text(roleName);
+            $('#hdnSelectedRoleId').val(roleId);
+            
+            $('#permissionsCard').show();
+            setTimeout(() => $('#permissionsCard').css('opacity', '1'), 50);
+
+            var tbody = $('#permissionsTbody');
+            tbody.html('<tr><td colspan="5" class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x text-primary"></i><p class="mt-2 text-muted">Loading permissions...</p></td></tr>');
+
+            $.ajax({
+                url: '/RoleApi/GetMenusForRole?roleId=' + roleId,
+                type: 'GET',
+                success: function (data) {
+                    tbody.empty();
+                    
+                    // Sort menus hierarchically: Parent followed by its children
+                    var sortedMenus = [];
+                    var parentGroups = {};
+                    var rootMenus = [];
+                    
+                    $.each(data, function (index, item) {
+                        if (item.parentMenuId === null || item.parentMenuId === undefined) {
+                            rootMenus.push(item);
+                        } else {
+                            if (!parentGroups[item.parentMenuId]) {
+                                parentGroups[item.parentMenuId] = [];
+                            }
+                            parentGroups[item.parentMenuId].push(item);
+                        }
+                    });
+                    
+                    rootMenus.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+                    
+                    function traverse(node) {
+                        sortedMenus.push(node);
+                        var children = parentGroups[node.menuId];
+                        if (children) {
+                            children.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+                            $.each(children, function(idx, child) {
+                                traverse(child);
+                            });
+                        }
+                    }
+                    
+                    $.each(rootMenus, function(idx, root) {
+                        traverse(root);
+                    });
+                    
+                    // Fallback for orphaned menus
+                    var traversedIds = new Set(sortedMenus.map(m => m.menuId));
+                    $.each(data, function(idx, item) {
+                        if (!traversedIds.has(item.menuId)) {
+                            sortedMenus.push(item);
+                        }
+                    });
+
+                    $.each(sortedMenus, function (i, menu) {
+                        var isSubMenu = menu.parentMenuId != null;
+                        var indentClass = isSubMenu ? 'pl-4 text-muted' : 'font-weight-bold text-dark';
+                        
+                        var tr = $('<tr>').hide();
+                        tr.attr('data-menuid', menu.menuId);
+                        if (isSubMenu) {
+                            tr.attr('data-parentid', menu.parentMenuId);
+                        }
+                        tr.append(`<td class="align-middle ${indentClass}">${isSubMenu ? '&#8627; ' : '<i class="fas fa-folder-open mr-2 text-warning"></i>'} ${menu.menuName}</td>`);
+                        
+                        var checkView = `<div class="custom-control custom-switch"><input type="checkbox" class="custom-control-input chkView" id="v_${menu.menuId}" data-menuid="${menu.menuId}" ${menu.canView ? 'checked' : ''}><label class="custom-control-label" for="v_${menu.menuId}"></label></div>`;
+                        var checkAdd = `<div class="custom-control custom-switch"><input type="checkbox" class="custom-control-input chkAdd" id="a_${menu.menuId}" data-menuid="${menu.menuId}" ${menu.canAdd ? 'checked' : ''}><label class="custom-control-label" for="a_${menu.menuId}"></label></div>`;
+                        var checkEdit = `<div class="custom-control custom-switch"><input type="checkbox" class="custom-control-input chkEdit" id="e_${menu.menuId}" data-menuid="${menu.menuId}" ${menu.canEdit ? 'checked' : ''}><label class="custom-control-label" for="e_${menu.menuId}"></label></div>`;
+                        var checkDelete = `<div class="custom-control custom-switch"><input type="checkbox" class="custom-control-input chkDelete" id="d_${menu.menuId}" data-menuid="${menu.menuId}" ${menu.canDelete ? 'checked' : ''}><label class="custom-control-label" for="d_${menu.menuId}"></label></div>`;
+                        
+                        tr.append(`<td class="text-center align-middle">${checkView}</td>`);
+                        tr.append(`<td class="text-center align-middle">${checkAdd}</td>`);
+                        tr.append(`<td class="text-center align-middle">${checkEdit}</td>`);
+                        tr.append(`<td class="text-center align-middle">${checkDelete}</td>`);
+                        
+                        tbody.append(tr);
+                        tr.fadeIn(200 + (i * 30));
+                    });
+                },
+                error: function() {
+                    tbody.html('<tr><td colspan="5" class="text-center text-danger py-4">Failed to load permissions.</td></tr>');
+                }
+            });
+        }
+
+        function savePermissions() {
+            var roleId = $('#hdnSelectedRoleId').val();
+            if(!roleId) return;
+
+            var permissions = [];
+
+            $('#permissionsTbody tr').each(function () {
+                var viewEl = $(this).find('.chkView');
+                if(viewEl.length === 0) return; // skip loading row
+                
+                var menuId = viewEl.data('menuid');
+                var canView = viewEl.is(':checked');
+                var canAdd = $(this).find('.chkAdd').is(':checked');
+                var canEdit = $(this).find('.chkEdit').is(':checked');
+                var canDelete = $(this).find('.chkDelete').is(':checked');
+
+                // Only send to server if at least one permission is true, or we want to allow clear out
+                // the server side removes all previous permissions so sending false is fine if user removed them.
+                permissions.push({
+                    menuId: menuId,
+                    canView: canView,
+                    canAdd: canAdd,
+                    canEdit: canEdit,
+                    canDelete: canDelete
+                });
+            });
+
+            var btn = $(event.target).closest('button');
+            var originalText = btn.html();
+            btn.html('<i class="fas fa-spinner fa-spin mr-1"></i> Saving...').prop('disabled', true);
+
+            $.ajax({
+                url: '/RoleApi/SaveRoleMenus?roleId=' + roleId,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(permissions),
+                success: function (data) {
+                    swal("Success", "Permissions assigned to role successfully!", "success");
+                },
+                error: function (err) {
+                    swal("Error", "Failed to save permissions", "error");
+                },
+                complete: function() {
+                    btn.html(originalText).prop('disabled', false);
+                }
+            });
+        }
+    </script>
+}

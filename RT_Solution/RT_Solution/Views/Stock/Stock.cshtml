@@ -1,0 +1,153 @@
+@model RT_Solution.Model.StockModel
+@{
+    Layout = "/Pages/Shared/_InventoryLayout.cshtml";
+    ViewData["Title"] = "Stock Management";
+}
+
+<div class="page-header mb-4">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">
+                <i class="fas fa-boxes"></i> Stock Management
+            </h2>
+            <p class="text-muted">Manage your inventory stock levels</p>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#adjustStockModal">
+                <i class="fas fa-plus"></i> Adjust Stock
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Search & Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="post" asp-page-handler="Search" class="row g-3">
+            <div class="col-md-6">
+                <label for="searchTerm" class="form-label">Search Product</label>
+                <input type="text" class="form-control" id="searchTerm" name="searchTerm"
+                       placeholder="Search by product name or SKU" value="@Model.SearchTerm">
+            </div>
+            <div class="col-md-4">
+                <label for="filterCategory" class="form-label">Filter by Category</label>
+                <select class="form-select" id="filterCategory" name="filterCategory">
+                    <option value="">All Categories</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Clothing">Clothing</option>
+                    <option value="Books">Books</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-info w-100">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Stock Table -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover table-striped mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>SKU</th>
+                    <th>Product Name</th>
+                    <th>Current Stock</th>
+                    <th>Reorder Level</th>
+                    <th>Max Stock</th>
+                    <th>Unit Price</th>
+                    <th>Stock Value</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Stocks.Any())
+                {
+                    @foreach (var stock in Model.Stocks)
+                    {
+                        <tr>
+                            <td><code>@stock.Sku</code></td>
+                            <td>@stock.ProductName</td>
+                            <td>@stock.CurrentStock</td>
+                            <td>@stock.ReorderLevel</td>
+                            <td>@stock.MaxStock</td>
+                            <td>@stock.SellingPrice.ToString("C")</td>
+                            <td>@(stock.CurrentStock* stock.SellingPrice).ToString("C")</td>
+                            <td>
+                                @if (stock.Status == "Low Stock")
+                                {
+                                    <span class="badge bg-warning text-dark">Low Stock</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">In Stock</span>
+                                }
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-info" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox"></i> No stock records found
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Adjust Stock Modal -->
+<div class="modal fade" id="adjustStockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Adjust Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="mb-3">
+                        <label for="productSelect" class="form-label">Product</label>
+                        <select class="form-select" id="productSelect" required>
+                            <option value="">Select a product...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="adjustmentType" class="form-label">Adjustment Type</label>
+                        <select class="form-select" id="adjustmentType" required>
+                            <option value="add">Add Stock</option>
+                            <option value="reduce">Reduce Stock</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Quantity</label>
+                        <input type="number" class="form-control" id="quantity" required min="1">
+                    </div>
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason</label>
+                        <textarea class="form-control" id="reason" rows="3" required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>

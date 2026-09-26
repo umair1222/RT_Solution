@@ -1,0 +1,155 @@
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "HR Dashboard";
+}
+
+<style>
+    .hr-stats .card { border: none; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); transition: transform 0.3s; }
+    .hr-stats .card:hover { transform: translateY(-5px); }
+    .stat-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; }
+    .bg-primary-soft { background-color: #4e73df; }
+    .bg-success-soft { background-color: #1cc88a; }
+    .bg-info-soft { background-color: #36b9cc; }
+    .bg-warning-soft { background-color: #f6c23e; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="font-weight-bold text-gray-800">HR Overview</h2>
+        <div class="btn-group">
+            <a href="@Url.Action("Employees")" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
+                <i class="fas fa-users mr-1"></i> Manage Employees
+            </a>
+            <a href="@Url.Action("Attendance")" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm ml-2">
+                <i class="fas fa-calendar-check mr-1"></i> Mark Attendance
+            </a>
+        </div>
+    </div>
+
+    <div class="row hr-stats mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 py-2 border-left-primary">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Employees</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.TotalEmployees</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="stat-icon bg-primary-soft"><i class="fas fa-users"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 py-2 border-left-success">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Present Today</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.PresentToday</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="stat-icon bg-success-soft"><i class="fas fa-user-check"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 py-2 border-left-info">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Active Staff</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.ActiveEmployees</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="stat-icon bg-info-soft"><i class="fas fa-user-tie"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 py-2 border-left-warning">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending Payroll</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">Available</div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="stat-icon bg-warning-soft"><i class="fas fa-money-check-alt"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4" style="border-radius: 15px;">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center bg-white border-bottom-0">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Employees</h6>
+                    <a href="@Url.Action("Employees")" class="small font-weight-bold text-muted">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-borderless table-hover">
+                            <thead>
+                                <tr class="text-gray-400 small text-uppercase">
+                                    <th>Employee</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentEmployeesBody">
+                                <!-- Ajax or static content -->
+                                <tr class="small">
+                                    <td colspan="4" class="text-center text-muted py-4">Click "Manage Employees" to see full list.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card shadow mb-4" style="border-radius: 15px;">
+                <div class="card-header py-3 bg-white border-bottom-0">
+                    <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <a href="@Url.Action("Payroll")" class="list-group-item list-group-item-action border-0 py-3 d-flex align-items-center">
+                            <div class="icon-circle bg-primary text-white mr-3 p-2 rounded-circle" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-file-invoice-dollar fa-sm"></i>
+                            </div>
+                            Generate Payroll
+                        </a>
+                        <a href="@Url.Action("Shifts")" class="list-group-item list-group-item-action border-0 py-3 d-flex align-items-center">
+                            <div class="icon-circle bg-success text-white mr-3 p-2 rounded-circle" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-clock fa-sm"></i>
+                            </div>
+                            Manage Shifts
+                        </a>
+                        <a href="@Url.Action("EmployeeForm")" class="list-group-item list-group-item-action border-0 py-3 d-flex align-items-center">
+                            <div class="icon-circle bg-info text-white mr-3 p-2 rounded-circle" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-user-plus fa-sm"></i>
+                            </div>
+                            Add Employee
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

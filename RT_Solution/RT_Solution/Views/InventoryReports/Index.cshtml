@@ -1,0 +1,437 @@
+@{
+    ViewData["Title"] = "Inventory Reports";
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2-bootstrap4-theme/1.5.2/select2-bootstrap4.min.css" />
+
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #0f766e 0%, #0f172a 100%);
+        --accent-color: #0d9488;
+        --accent-hover: #0f766e;
+        --border-color: #e2e8f0;
+        --bg-light: #f8fafc;
+        --text-slate: #475569;
+    }
+
+    body {
+        background-color: #f1f5f9;
+    }
+
+    .reports-page {
+        font-family: 'Inter', sans-serif;
+    }
+
+    .page-header {
+        background: var(--primary-gradient);
+        color: #fff;
+        padding: 24px 32px;
+        border-radius: 16px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 20px rgba(15, 118, 110, 0.15);
+    }
+
+    .page-header h1 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .page-header p {
+        margin: 4px 0 0;
+        opacity: 0.75;
+        font-size: 0.88rem;
+    }
+
+    .card-filter {
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+
+    .filter-section-title {
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+        margin-bottom: 12px;
+    }
+
+    .report-opt-btn {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 14px 18px;
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        margin-bottom: 10px;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .report-opt-btn:hover {
+        border-color: var(--accent-color);
+        background: var(--bg-light);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(13, 148, 136, 0.05);
+    }
+
+    .report-opt-btn.active {
+        background: #ccfbf1;
+        border-color: var(--accent-color);
+        color: var(--accent-hover);
+        font-weight: 600;
+    }
+
+    .report-opt-btn i {
+        font-size: 1.2rem;
+        margin-right: 14px;
+        color: var(--accent-color);
+        width: 24px;
+        text-align: center;
+    }
+
+    .report-opt-btn .desc {
+        font-size: 0.75rem;
+        color: #64748b;
+        font-weight: normal;
+        margin-top: 2px;
+        display: block;
+    }
+
+    .btn-generate {
+        background: var(--accent-color);
+        color: #fff;
+        font-weight: 600;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 20px;
+        transition: background 0.2s;
+        width: 100%;
+    }
+
+    .btn-generate:hover {
+        background: var(--accent-hover);
+        color: #fff;
+    }
+
+    /* Preview Iframe Container */
+    .preview-container {
+        background: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        min-height: 600px;
+        height: calc(100vh - 180px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+    }
+
+    .preview-placeholder {
+        text-align: center;
+        color: #94a3b8;
+    }
+
+    .preview-placeholder i {
+        font-size: 4rem;
+        margin-bottom: 16px;
+        color: #cbd5e1;
+    }
+
+    .preview-iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        border-radius: 14px;
+    }
+
+    .loader-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.85);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+        border-radius: 14px;
+    }
+</style>
+
+<div class="reports-page container-fluid py-3">
+    <!-- Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-boxes mr-3"></i>Inventory &amp; Warehouse Reports</h1>
+        <p>Generate professional, print-ready Visual Studio local reports (PDF format) for warehouse stock levels, cards, and expiry tracking.</p>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-md-4">
+            <div class="card card-filter shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title m-0 font-weight-bold"><i class="fas fa-sliders-h text-teal mr-2"></i> Report Configurator</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Report Option Selector -->
+                    <div class="filter-section-title">Select Report Type</div>
+                    
+                    <button class="report-opt-btn active" id="btn-ss" onclick="selectReport('StockStatus')">
+                        <i class="fas fa-warehouse"></i>
+                        <div>
+                            <strong>Stock Status (On Hand)</strong>
+                            <span class="desc">Current quantities &amp; valuation</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-sm" onclick="selectReport('StockMovement')">
+                        <i class="fas fa-exchange-alt"></i>
+                        <div>
+                            <strong>Stock Movement (Ledger)</strong>
+                            <span class="desc">Chronological ledger card per product</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-ls" onclick="selectReport('LowStock')">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <strong>Low Stock Alerts</strong>
+                            <span class="desc">Items below or at reorder point</span>
+                        </div>
+                    </button>
+                    
+                    <button class="report-opt-btn" id="btn-be" onclick="selectReport('BatchExpiry')">
+                        <i class="fas fa-hourglass-end"></i>
+                        <div>
+                            <strong>Batch &amp; Expiry Alerts</strong>
+                            <span class="desc">Perishable batches nearing expiration</span>
+                        </div>
+                    </button>
+
+                    <hr class="my-4" />
+
+                    <!-- Dynamic Filter Form Inputs -->
+                    <div class="filter-section-title">Report Parameters</div>
+                    
+                    <form id="filterForm" onsubmit="generateReport(event)">
+                        <!-- Location Selector (All Reports) -->
+                        <div class="form-group" id="grp-location">
+                            <label class="font-weight-600 small text-muted">Warehouse / Location</label>
+                            <select id="locationId" class="form-control form-control-sm">
+                                <option value="0">All Locations</option>
+                            </select>
+                        </div>
+
+                        <!-- Category Selector (Stock Status & Low Stock) -->
+                        <div class="form-group" id="grp-category">
+                            <label class="font-weight-600 small text-muted">Product Category</label>
+                            <select id="categoryId" class="form-control form-control-sm">
+                                <option value="0">All Categories</option>
+                            </select>
+                        </div>
+
+                        <!-- Product Selector (Stock Movement Ledger only) -->
+                        <div class="form-group" id="grp-product" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Select Product</label>
+                            <select id="productId" class="form-control select2 w-100"></select>
+                        </div>
+
+                        <!-- Date Range (Stock Movement Ledger only) -->
+                        <div class="form-group" id="grp-daterange" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Date Range</label>
+                            <div class="row">
+                                <div class="col-6">
+                                    <input type="date" id="startDate" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-6">
+                                    <input type="date" id="endDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Expiry Days Threshold (Batch Expiry only) -->
+                        <div class="form-group" id="grp-threshold" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Expiring Within</label>
+                            <select id="thresholdDays" class="form-control form-control-sm">
+                                <option value="0">Show All Batches</option>
+                                <option value="30">30 Days</option>
+                                <option value="60">60 Days</option>
+                                <option value="90">90 Days</option>
+                                <option value="180">180 Days</option>
+                                <option value="365">365 Days</option>
+                            </select>
+                        </div>
+
+                        <!-- Expiry Status (Batch Expiry only) -->
+                        <div class="form-group" id="grp-expstatus" style="display:none;">
+                            <label class="font-weight-600 small text-muted">Expiry Status</label>
+                            <select id="expiryStatus" class="form-control form-control-sm">
+                                <option value="All">All</option>
+                                <option value="Expired">Already Expired</option>
+                                <option value="Expiring Soon">Expiring Soon (&lt;90 days)</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-generate mt-3 shadow-sm">
+                            <i class="fas fa-sync-alt mr-2"></i> Generate Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Pane -->
+        <div class="col-md-8">
+            <div class="preview-container" id="previewPane">
+                <!-- Loader Overlay -->
+                <div class="loader-overlay" id="reportLoader" style="display:none;">
+                    <i class="fas fa-circle-notch fa-spin fa-3x text-teal mb-3"></i>
+                    <h5 class="font-weight-bold text-dark m-0">Compiling Inventory Report</h5>
+                    <p class="text-muted small mt-1">Retrieving stock movement records and rendering PDF layout...</p>
+                </div>
+
+                <!-- Initial Placeholder -->
+                <div class="preview-placeholder" id="placeholderView">
+                    <i class="fas fa-file-pdf"></i>
+                    <h4>Report Preview</h4>
+                    <p class="text-muted small">Configure your filters on the left and click **Generate Report** to preview the PDF.</p>
+                </div>
+
+                <!-- Iframe Viewer (Initially hidden) -->
+                <iframe class="preview-iframe" id="reportIframe" style="display:none;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+<script>
+    let currentReport = 'StockStatus';
+
+    $(function() {
+        // Set default dates for movement report
+        const today = new Date().toISOString().split('T')[0];
+        const thirtyDaysAgo = new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split('T')[0];
+
+        $('#startDate').val(thirtyDaysAgo);
+        $('#endDate').val(today);
+
+        // Load Locations
+        $.get('/InventoryReports/GetLocations', function(data) {
+            const dropdown = $('#locationId');
+            $.each(data, function(i, item) {
+                dropdown.append(`<option value="${item.locationId}">${item.locationName}</option>`);
+            });
+        });
+
+        // Load Categories
+        $.get('/InventoryReports/GetCategories', function(data) {
+            const dropdown = $('#categoryId');
+            $.each(data, function(i, item) {
+                dropdown.append(`<option value="${item.categoryId}">${item.categoryName}</option>`);
+            });
+        });
+
+        // Load Products for selector
+        $.get('/InventoryReports/GetProducts', function(data) {
+            const dropdown = $('#productId');
+            dropdown.empty();
+            dropdown.append('<option value="">-- Choose Product --</option>');
+            $.each(data, function(i, item) {
+                dropdown.append(`<option value="${item.productId}">${item.sku} - ${item.productName}</option>`);
+            });
+            dropdown.select2({
+                theme: 'bootstrap4',
+                placeholder: '-- Search Product --'
+            });
+        });
+    });
+
+    function selectReport(reportType) {
+        currentReport = reportType;
+        
+        // Update active class on side navigation options
+        $('.report-opt-btn').removeClass('active');
+        if (reportType === 'StockStatus') $('#btn-ss').addClass('active');
+        if (reportType === 'StockMovement') $('#btn-sm').addClass('active');
+        if (reportType === 'LowStock') $('#btn-ls').addClass('active');
+        if (reportType === 'BatchExpiry') $('#btn-be').addClass('active');
+
+        // Reset visibility of all groupings
+        $('#grp-location').show();
+        $('#grp-category').hide();
+        $('#grp-product').hide();
+        $('#grp-daterange').hide();
+        $('#grp-threshold').hide();
+        $('#grp-expstatus').hide();
+
+        // Toggle filter fields visibility based on report selection
+        if (reportType === 'StockStatus' || reportType === 'LowStock') {
+            $('#grp-category').show();
+        } else if (reportType === 'StockMovement') {
+            $('#grp-product').show();
+            $('#grp-daterange').show();
+        } else if (reportType === 'BatchExpiry') {
+            $('#grp-threshold').show();
+            $('#grp-expstatus').show();
+        }
+    }
+
+    function generateReport(e) {
+        e.preventDefault();
+
+        // Parameter Validation
+        if (currentReport === 'StockMovement') {
+            const productId = $('#productId').val();
+            if (!productId) {
+                alert('Please select a product first.');
+                return;
+            }
+        }
+
+        // Show Loader & hide placeholder/previous iframe
+        $('#reportLoader').show();
+        $('#placeholderView').hide();
+        $('#reportIframe').hide();
+
+        // Build Report URL
+        let url = `/InventoryReports/GetReport?reportType=${currentReport}`;
+        
+        url += `&locationId=${$('#locationId').val()}`;
+
+        if (currentReport === 'StockStatus' || currentReport === 'LowStock') {
+            url += `&categoryId=${$('#categoryId').val()}`;
+        } else if (currentReport === 'StockMovement') {
+            url += `&productId=${$('#productId').val()}`;
+            url += `&startDate=${$('#startDate').val()}&endDate=${$('#endDate').val()}`;
+        } else if (currentReport === 'BatchExpiry') {
+            url += `&thresholdDays=${$('#thresholdDays').val()}`;
+            url += `&expiryStatus=${$('#expiryStatus').val()}`;
+        }
+
+        // Set iframe source to URL
+        const iframe = document.getElementById('reportIframe');
+        
+        // Attach onload handler to dismiss loader once PDF finishes rendering/loading
+        iframe.onload = function() {
+            $('#reportLoader').fadeOut(200);
+            $('#reportIframe').fadeIn(200);
+        };
+        
+        iframe.src = url;
+    }
+</script>
+}

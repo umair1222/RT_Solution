@@ -1,0 +1,25 @@
+# Use to make DB
+
+
+
+Scaffold-DbContext "Data Source=IT-DEPT34;Database=RT_Solution_db;User=sa;Password=123;MultipleActiveResultSets=True;Connection Timeout=600;Encrypt=false;TrustServerCertificate=true" Microsoft.EntityFrameworkCore.SqlServer -OutputDir Models -Context RetailDbContext -Force
+
+
+
+
+
+# Use in DB Context class
+using Microsoft.Extensions.Configuration;
+protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            if (!optionsBuilder.IsConfigured)
+            {
+                IConfigurationRoot configuration = new ConfigurationBuilder()
+                        .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
+                        .AddJsonFile("appsettings.json")
+                        .Build();
+                optionsBuilder.UseMySql(configuration.GetConnectionString("base_db"));  // base_db  shop_db
+            }
+
+        }
+	

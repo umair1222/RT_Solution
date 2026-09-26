@@ -1,0 +1,139 @@
+@model IEnumerable<RT_Solution.Model.BOMListViewModel>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Bill of Materials (BOM) List";
+    var canEdit = (bool)(ViewData["CanEdit"] ?? true);
+    var canDelete = (bool)(ViewData["CanDelete"] ?? true);
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm border-left-success" role="alert">
+        <i class="fas fa-check-circle mr-2"></i> @TempData["SuccessMessage"]
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-left-danger" role="alert">
+        <i class="fas fa-exclamation-triangle mr-2"></i> @TempData["ErrorMessage"]
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div>
+            <h3 class="card-title font-weight-bold text-dark m-0"><i class="fas fa-tools text-danger mr-2"></i> Bill of Materials (BOM) List</h3>
+            <p class="text-muted small mb-0">View and manage manufacturing recipes for finished goods and production items.</p>
+        </div>
+        <div class="card-tools">
+            <a asp-action="BOMSetup" asp-controller="Definition" class="btn btn-danger btn-sm shadow-sm">
+                <i class="fas fa-plus mr-1"></i> New BOM Configuration
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="bg-light text-uppercase font-weight-bold small text-muted">
+                    <tr>
+                        <th style="width: 120px;">Code</th>
+                        <th>Product Name</th>
+                        <th>Product Type</th>
+                        <th class="text-center" style="width: 150px;">Components</th>
+                        <th class="text-right" style="width: 180px;">Estimated Cost</th>
+                        <th class="text-center" style="width: 200px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="align-middle font-weight-bold">@item.ParentProductCode</td>
+                                <td class="align-middle">
+                                    <span class="text-dark font-weight-bold">@item.ParentProductName</span>
+                                </td>
+                                <td class="align-middle">
+                                    @if (item.ParentProductType == "FinishedGood")
+                                    {
+                                        <span class="badge badge-info"><i class="fas fa-gift mr-1"></i> Finished Good</span>
+                                    }
+                                    else if (item.ParentProductType == "ProductionItem")
+                                    {
+                                        <span class="badge badge-warning text-dark"><i class="fas fa-cogs mr-1"></i> Production Item</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-secondary">@item.ParentProductType</span>
+                                    }
+                                </td>
+                                <td class="align-middle text-center">
+                                    @if (item.ComponentCount > 0)
+                                    {
+                                        <span class="badge badge-success px-2 py-1">@item.ComponentCount Item(s)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger px-2 py-1"><i class="fas fa-exclamation-circle mr-1"></i> No Recipe</span>
+                                    }
+                                </td>
+                                <td class="align-middle text-right text-dark font-weight-bold">
+                                    @if (item.ComponentCount > 0)
+                                    {
+                                        <span>@item.TotalCost.ToString("C2")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted font-weight-normal">N/A</span>
+                                    }
+                                </td>
+                                <td class="align-middle text-center">
+                                    <a asp-action="BOMSetup" asp-controller="Definition" asp-route-productId="@item.ParentProductId" class="btn btn-sm btn-info shadow-sm" title="Edit BOM Recipe">
+                                        <i class="fas fa-edit mr-1"></i> Configure
+                                    </a>
+                                    
+                                    @if (item.ComponentCount > 0 && canDelete)
+                                    {
+                                        <form asp-action="DeleteBOM" asp-controller="Definition" asp-route-productId="@item.ParentProductId" method="post" class="d-inline" onsubmit="return confirmClearBOM();">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger ml-1" title="Clear BOM Recipe">
+                                                <i class="fas fa-trash-alt mr-1"></i> Clear
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="fas fa-info-circle fa-2x mb-3 text-secondary"></i>
+                                <p class="mb-0">No Finished Goods or Production Items found in the database.</p>
+                                <a asp-action="ProductForm" asp-controller="Definition" class="btn btn-outline-primary btn-sm mt-3">
+                                    <i class="fas fa-plus mr-1"></i> Add Finished Good
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmClearBOM() {
+            return confirm("Are you sure you want to clear/delete this BOM Recipe? This action cannot be undone.");
+        }
+    </script>
+}

@@ -1,0 +1,100 @@
+@model IEnumerable<DataBaseLayer.Models.UnitOfMeasure>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Unit of Measure Setup";
+}
+
+<div class="container-fluid">
+    <div class="row mb-3 mt-3">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="m-0 text-dark"><i class="fas fa-balance-scale mr-2"></i> Units of Measure</h2>
+                <p class="text-muted">Manage the units used for product quantities (e.g. PCS, KG, Ltr).</p>
+            </div>
+            <div class="card-tools">
+                <a asp-action="UnitOfMeasureForm" asp-controller="Definition" class="btn btn-primary shadow-sm">
+                    <i class="fas fa-plus"></i> Add New Unit
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="pl-4">UOM Code</th>
+                            <th>Unit Name</th>
+                            <th class="text-center">Multiplier</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-right pr-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="pl-4 font-weight-bold">@item.UomCode</td>
+                                    <td>@item.UomName</td>
+                                    <td class="text-center font-weight-bold">@item.Multiplier</td>
+                                    <td class="text-center">
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="badge badge-success px-3">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-secondary px-3">Inactive</span>
+                                        }
+                                    </td>
+                                    <td class="text-right pr-4">
+                                        <a asp-action="UnitOfMeasureForm" asp-route-id="@item.UomId" class="btn btn-sm btn-outline-primary mr-1">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button onclick="deleteUOM(@item.UomId)" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="fas fa-info-circle fa-2x mb-3"></i>
+                                    <p>No units found. Click "Add New Unit" to get started.</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function deleteUOM(id) {
+            if (confirm("Are you sure you want to delete this unit?")) {
+                $.ajax({
+                    url: '@Url.Action("DeleteUnitOfMeasure", "Definition")',
+                    type: 'POST',
+                    data: { id: id },
+                    success: function (res) {
+                        if (res.success) {
+                            location.reload();
+                        } else {
+                            alert(res.message);
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+}

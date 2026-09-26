@@ -1,0 +1,227 @@
+@model IEnumerable<DataBaseLayer.Models.StockAdjustment>
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Inventory Adjustments";
+    var locations = ViewBag.Locations as IEnumerable<DataBaseLayer.Models.Location> ?? new List<DataBaseLayer.Models.Location>();
+    var products = ViewBag.Products as IEnumerable<DataBaseLayer.Models.Product> ?? new List<DataBaseLayer.Models.Product>();
+    var productsJson = System.Text.Json.JsonSerializer.Serialize(products.Select(p => new { p.ProductId, p.ProductName, p.Sku }));
+}
+
+<style>
+    .form-section-title { font-size: 1.1rem; font-weight: 600; color: #4e73df; border-bottom: 2px solid #e3e6f0; padding-bottom: 8px; margin-bottom: 20px; }
+    .master-card { border-radius: 12px; border: none; box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1); }
+    .btn-circle-sm { width: 30px; height: 30px; padding: 6px 0px; border-radius: 15px; text-align: center; font-size: 12px; line-height: 1.42857; }
+</style>
+
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Inventory Adjustments</h1>
+    </div>
+
+    <!-- Quick Adjustment Form -->
+    <div class="card master-card mb-4 border-left-primary">
+        <div class="card-body">
+            <div class="form-section-title"><i class="fas fa-plus-circle mr-2"></i> Quick Adjustment</div>
+            <form id="quickAdjustmentForm">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="small font-weight-bold">LOCATION</label>
+                            <select id="LocationId" class="form-control" required onchange="updateAllStock()">
+                                <option value="">-- Select Location --</option>
+                                @foreach(var loc in locations) { 
+                                    <option value="@loc.LocationId">@loc.LocationName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="form-group">
+                            <label class="small font-weight-bold">OVERALL REASON</label>
+                            <input type="text" id="GlobalReason" class="form-control" placeholder="e.g. Audit correction, Damage cleanup..." />
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-right align-self-end mb-3">
+                        <button type="button" class="btn btn-primary px-4 shadow-sm" onclick="saveAdjustment()">
+                            <i class="fas fa-save mr-1"></i> Post Adjustment
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive mt-2">
+                    <table class="table table-sm table-hover" id="itemsTable">
+                        <thead class="bg-light small">
+                            <tr>
+                                <th style="width: 35%">Product</th>
+                                <th style="width: 20%">Batch</th>
+                                <th style="width: 15%">Current</th>
+                                <th style="width: 15%">Adj (+/-)</th>
+                                <th style="width: 15%">New</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsBody">
+                            <!-- Rows added here -->
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="6">
+                                    <button type="button" class="btn btn-link btn-sm p-0" onclick="addRow()">
+                                        <i class="fas fa-plus mr-1"></i> Add Another Row
+                                    </button>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Adjustment History -->
+    <div class="card master-card shadow mb-4">
+        <div class="card-header py-3 bg-white">
+            <h6 class="m-0 font-weight-bold text-primary">Adjustment History</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover small" id="adjustmentsTable" width="100%" cellspacing="0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Adjustment #</th>
+                            <th>Location</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.AdjustmentDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="font-weight-bold">@item.AdjustmentNumber</td>
+                                <td>@item.Location?.LocationName</td>
+                                <td>@item.Reason</td>
+                                <td><span class="badge badge-success">@item.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const productsList = @Html.Raw(productsJson);
+
+        $(document).ready(function() {
+            addRow();
+            $('#adjustmentsTable').DataTable({ "order": [[ 0, "desc" ]] });
+        });
+
+        function addRow() {
+            let options = '<option value="">-- Select Product --</option>';
+            productsList.forEach(p => options += `<option value="${p.ProductId}">${p.ProductName} (${p.Sku})</option>`);
+            
+            const row = `<tr class="item-row">
+                <td><select class="form-control form-control-sm product-select select2" required onchange="onProductChange(this)">${options}</select></td>
+                <td><select class="form-control form-control-sm batch-select select2" onchange="onBatchChange(this)"><option value="">-- No Batch --</option></select></td>
+                <td><input type="number" class="form-control form-control-sm text-center prev-qty-input bg-light border-0" value="0" readonly /></td>
+                <td><input type="number" class="form-control form-control-sm text-center adj-qty-input border-primary" step="0.01" value="0" required onchange="calculateNewQty(this)" /></td>
+                <td><input type="number" class="form-control form-control-sm text-center new-qty-input bg-light border-0 font-weight-bold" value="0" readonly /></td>
+                <td class="text-center"><button type="button" class="btn btn-link text-danger p-0" onclick="removeRow(this)"><i class="fas fa-trash-alt"></i></button></td>
+            </tr>`;
+            $('#itemsBody').append(row);
+            $('.select2').select2({ width: '100%' });
+        }
+
+        function removeRow(btn) {
+            if ($('#itemsBody tr').length > 1) $(btn).closest('tr').remove();
+        }
+
+        function onProductChange(select) {
+            const productId = $(select).val();
+            const row = $(select).closest('tr');
+            const batchSelect = row.find('.batch-select');
+            batchSelect.empty().append('<option value="">-- No Batch --</option>');
+            if (!productId) return;
+            $.get('@Url.Action("GetProductBatches", "Inventory")', { productId: productId }, function(data) {
+                data.forEach(b => batchSelect.append(`<option value="${b.BatchId}">${b.BatchNumber}</option>`));
+            });
+            fetchCurrentStock(productId, null, row);
+        }
+
+        function onBatchChange(select) {
+            const row = $(select).closest('tr');
+            const productId = row.find('.product-select').val();
+            const batchId = $(select).val();
+            fetchCurrentStock(productId, batchId, row);
+        }
+
+        function fetchCurrentStock(productId, batchId, row) {
+            const locationId = $('#LocationId').val();
+            if (!locationId || !productId) return;
+            $.get('@Url.Action("GetStockBalance", "Inventory")', { productId: productId, locationId: locationId, batchId: batchId }, function(data) {
+                row.find('.prev-qty-input').val(data.balance);
+                calculateNewQty(row.find('.adj-qty-input'));
+            });
+        }
+
+        function updateAllStock() {
+            $('.item-row').each(function() {
+                const row = $(this);
+                const pid = row.find('.product-select').val();
+                if (pid) fetchCurrentStock(pid, row.find('.batch-select').val(), row);
+            });
+        }
+
+        function calculateNewQty(input) {
+            const row = $(input).closest('tr');
+            const prev = parseFloat(row.find('.prev-qty-input').val()) || 0;
+            const adj = parseFloat(row.find('.adj-qty-input').val()) || 0;
+            row.find('.new-qty-input').val((prev + adj).toFixed(2));
+        }
+
+        function saveAdjustment() {
+            const locId = $('#LocationId').val();
+            if (!locId) { swal("Wait!", "Select a location first.", "warning"); return; }
+            const details = [];
+            let isValid = true;
+            $('.item-row').each(function() {
+                const row = $(this);
+                const pid = row.find('.product-select').val();
+                const adj = row.find('.adj-qty-input').val();
+                if (!pid || adj == 0) { isValid = false; return false; }
+                details.push({
+                    ProductId: parseInt(pid),
+                    BatchId: row.find('.batch-select').val() ? parseInt(row.find('.batch-select').val()) : null,
+                    AdjustedQuantity: parseFloat(adj)
+                });
+            });
+            if (!isValid || details.length === 0) { swal("Empty Rows?", "Add at least one product with a non-zero adjustment.", "warning"); return; }
+            const model = {
+                LocationId: parseInt(locId),
+                AdjustmentNumber: "ADJ-" + Date.now().toString().slice(-6),
+                AdjustmentDate: new Date().toISOString(),
+                Reason: $('#GlobalReason').val(),
+                StockAdjustmentDetails: details
+            };
+            swal({ title: "Post Stock Correction?", text: "This will immediately update your inventory levels.", icon: "info", buttons: true })
+            .then((willPost) => {
+                if (willPost) {
+                    $.ajax({
+                        url: '@Url.Action("ProcessAdjustment", "Inventory")',
+                        type: 'POST', contentType: 'application/json', data: JSON.stringify(model),
+                        success: function(res) {
+                            if (res.success) swal("Posted!", res.message, "success").then(() => location.reload());
+                            else swal("Error", res.message, "error");
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

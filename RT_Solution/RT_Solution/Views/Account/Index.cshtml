@@ -1,0 +1,757 @@
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = "Chart of Accounts";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.css" />
+<style>
+:root {
+    --asset-color: #10b981; --liability-color: #f59e0b;
+    --equity-color: #6366f1; --income-color: #3b82f6; --expense-color: #ef4444; --parties-color: #0891b2;
+}
+body { background: #f1f5f9; }
+.coa-page { font-family: 'Inter', sans-serif; }
+.page-header { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: #fff; padding: 28px 32px; border-radius: 16px; margin-bottom: 28px; }
+.page-header h1 { font-size: 1.75rem; font-weight: 700; margin: 0; }
+.page-header p { margin: 4px 0 0; opacity: .65; font-size: .9rem; }
+
+/* Legend */
+.legend-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; text-transform: uppercase; color: #64748b; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+/* Tree */
+.coa-root { list-style: none; padding: 0; margin: 0; }
+.coa-group { list-style: none; padding: 0 0 0 32px; margin: 0; border-left: 2px dashed #cbd5e1; position: relative; }
+.coa-item { margin: 6px 0; position: relative; }
+.coa-connector { position: absolute; left: -32px; top: 22px; width: 28px; height: 2px; background: #cbd5e1; }
+
+/* Card */
+.coa-card {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px;
+    padding: 14px 18px; cursor: pointer; transition: all .18s ease;
+    box-shadow: 0 1px 4px rgba(0,0,0,.04);
+}
+.coa-card:hover { border-color: #6366f1; box-shadow: 0 4px 20px rgba(99,102,241,.12); transform: translateY(-1px); }
+.coa-card.root-card { border-radius: 14px; border-width: 2px; }
+.coa-card .left { display: flex; align-items: center; gap: 14px; }
+.type-badge {
+    width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: .85rem; font-weight: 800; color: #fff; flex-shrink: 0;
+}
+.type-Asset { background: var(--asset-color); }
+.type-Liability { background: var(--liability-color); }
+.type-Equity { background: var(--equity-color); }
+.type-Income { background: var(--income-color); }
+.type-Expense { background: var(--expense-color); }
+.type-Parties { background: var(--parties-color); }
+
+.border-Asset { border-left: 4px solid var(--asset-color) !important; }
+.border-Liability { border-left: 4px solid var(--liability-color) !important; }
+.border-Equity { border-left: 4px solid var(--equity-color) !important; }
+.border-Income { border-left: 4px solid var(--income-color) !important; }
+.border-Expense { border-left: 4px solid var(--expense-color) !important; }
+.border-Parties { border-left: 4px solid var(--parties-color) !important; }
+
+.acc-code { font-size: .7rem; color: #94a3b8; font-weight: 600; letter-spacing: .04em; }
+.acc-name { font-size: .95rem; font-weight: 700; color: #1e293b; }
+.acc-meta { font-size: .72rem; color: #94a3b8; margin-top: 1px; }
+.balance-chip {
+    display: flex; align-items: center; gap: 8px; font-size: .82rem;
+    color: #475569; background: #f8fafc; padding: 5px 12px; border-radius: 8px;
+}
+.balance-chip .amount { font-weight: 700; font-size: .88rem; }
+.amount.positive { color: var(--asset-color); }
+.amount.negative { color: var(--expense-color); }
+
+.actions { display: flex; gap: 6px; margin-left: 8px; opacity: 0; transition: opacity .15s; }
+.coa-card:hover .actions { opacity: 1; }
+.btn-icon {
+    width: 30px; height: 30px; border-radius: 8px; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: .75rem;
+}
+.btn-icon-add { background: #eff6ff; color: #3b82f6; }
+.btn-icon-edit { background: #f0fdf4; color: #10b981; }
+.btn-icon-del { background: #fef2f2; color: #ef4444; }
+.btn-icon:hover { filter: brightness(.9); transform: scale(1.1); }
+
+.drag-handle { cursor: grab; color: #cbd5e1; font-size: .85rem; margin-right: 6px; }
+.drag-handle:hover { color: #94a3b8; }
+
+.toggle-icon { cursor: pointer; color: #cbd5e1; font-size: .75rem; margin-right: 4px; transition: transform .2s; }
+.toggle-icon.open { transform: rotate(0deg); }
+.toggle-icon.closed { transform: rotate(-90deg); }
+
+/* Stats bar */
+.stats-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 24px; }
+.stat-card { background: #fff; border-radius: 12px; padding: 16px 20px; border: 1.5px solid #e2e8f0; }
+.stat-label { font-size: .7rem; text-transform: uppercase; font-weight: 700; color: #94a3b8; letter-spacing: .06em; }
+.stat-value { font-size: 1.4rem; font-weight: 800; margin-top: 4px; }
+
+/* Modal */
+.modal-content { border: none; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.15); }
+.modal-header { border-radius: 16px 16px 0 0; border-bottom: 1px solid #f1f5f9; padding: 20px 24px; }
+.modal-body { padding: 24px; }
+.modal-footer { border-top: 1px solid #f1f5f9; padding: 16px 24px; border-radius: 0 0 16px 16px; }
+.form-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; color: #64748b; letter-spacing: .04em; margin-bottom: 6px; }
+.form-control, .form-select { border-radius: 10px; border: 1.5px solid #e2e8f0; font-size: .9rem; padding: 10px 14px; }
+.form-control:focus, .form-select:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+.type-selector { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.type-opt { border: 2px solid #e2e8f0; border-radius: 10px; padding: 10px 4px; text-align: center; cursor: pointer; transition: all .15s; font-size: .75rem; font-weight: 700; color: #64748b; }
+.type-opt:hover, .type-opt.active { color: #fff; border-color: transparent; }
+.type-opt-Asset.active { background: var(--asset-color); }
+.type-opt-Liability.active { background: var(--liability-color); }
+.type-opt-Equity.active { background: var(--equity-color); }
+.type-opt-Income.active { background: var(--income-color); }
+.type-opt-Expense.active { background: var(--expense-color); }
+.type-opt-Parties.active { background: var(--parties-color); }
+.btn-primary-custom { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; border-radius: 10px; padding: 11px 28px; font-weight: 700; font-size: .9rem; }
+.sortable-ghost { opacity: .3; }
+
+/* === ORG CHART VIEW === */
+.org-chart-wrapper {
+    overflow: auto;
+    padding: 30px;
+    background: #f8fafc;
+    border-radius: 16px;
+    min-height: 500px;
+    border: 1px solid #e2e8f0;
+    position: relative;
+}
+
+/* Tree container styles */
+.org-chart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.org-chart ul {
+    padding-top: 30px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding-left: 0;
+    transition: all 0.3s;
+}
+
+.org-chart li {
+    text-align: center;
+    list-style-type: none;
+    position: relative;
+    padding: 30px 10px 0 10px;
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Use ::before and ::after to draw the connector lines */
+.org-chart li::before, .org-chart li::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 50%;
+    border-top: 2px solid #cbd5e1;
+    width: 50%;
+    height: 30px;
+    z-index: 1;
+}
+.org-chart li::after {
+    right: auto;
+    left: 50%;
+    border-left: 2px solid #cbd5e1;
+}
+
+/* Remove left-right connectors from elements without any siblings */
+.org-chart li:only-child::after, .org-chart li:only-child::before {
+    display: none;
+}
+
+/* Remove padding-top from single child */
+.org-chart li:only-child {
+    padding-top: 0;
+}
+
+/* Remove left connector from first child and right connector from last child */
+.org-chart li:first-child::before, .org-chart li:last-child::after {
+    border: 0 none;
+}
+
+/* Add back the vertical connector to the last node of the first branch and vice versa */
+.org-chart li:last-child::before {
+    border-right: 2px solid #cbd5e1;
+    border-radius: 0 8px 0 0;
+}
+.org-chart li:first-child::after {
+    border-radius: 8px 0 0 0;
+}
+
+/* Add downward connectors from parents */
+.org-chart ul ul::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    border-left: 2px solid #cbd5e1;
+    width: 0;
+    height: 30px;
+    z-index: 1;
+}
+
+/* --- Node Styling --- */
+.org-node-card {
+    display: inline-flex;
+    align-items: center;
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 50px 16px 16px 50px;
+    padding: 0;
+    margin: 0 auto;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    z-index: 2;
+    text-align: left;
+    min-width: 220px;
+    max-width: 280px;
+    overflow: visible;
+}
+
+.org-node-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+    border-color: #6366f1;
+}
+
+/* Virtual Root node unique styling */
+.org-node-card.virtual-root {
+    border-radius: 16px;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 2px solid #3b82f6;
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(59, 130, 246, 0.25);
+    min-width: 200px;
+    text-align: center;
+    justify-content: center;
+    display: inline-block;
+}
+.org-node-card.virtual-root:hover {
+    border-color: #60a5fa;
+    box-shadow: 0 8px 30px rgba(59, 130, 246, 0.4);
+}
+
+.org-node-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: #fff;
+    flex-shrink: 0;
+    border: 4px solid #fff;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    position: relative;
+    z-index: 3;
+    margin-left: -2px;
+}
+
+.org-node-content {
+    padding: 10px 16px 10px 12px;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.org-node-badge {
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-bottom: 4px;
+    align-self: flex-start;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.org-node-name {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #1e293b;
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.org-node-code {
+    font-size: 0.65rem;
+    color: #94a3b8;
+    font-weight: 700;
+    margin-top: 1px;
+}
+
+.org-node-balance {
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-top: 3px;
+}
+
+/* Tab switcher */
+.view-tabs { display: flex; gap: 6px; }
+.view-tab-btn { background: rgba(255,255,255,.15); border: 1.5px solid rgba(255,255,255,.35); color: #fff; border-radius: 10px; padding: 7px 18px; font-size: .82rem; font-weight: 700; cursor: pointer; transition: all .2s; }
+.view-tab-btn.active { background: #fff; color: #1e293b; border-color: #fff; }
+.view-tab-btn:hover:not(.active) { background: rgba(255,255,255,.28); }
+</style>
+
+<div class="coa-page container-fluid py-3">
+
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="fas fa-sitemap mr-3"></i>Chart of Accounts</h1>
+                <p>Hierarchical financial account structure &mdash; drag to reorder, click <i class="fas fa-plus-circle"></i> to add sub-accounts</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="view-tabs mr-3">
+                    <button class="view-tab-btn active" id="btnTreeView" onclick="switchView('tree')"><i class="fas fa-list-ul mr-1"></i> List View</button>
+                    <button class="view-tab-btn" id="btnOrgView" onclick="switchView('org')"><i class="fas fa-sitemap mr-1"></i> Org Chart</button>
+                </div>
+                <button class="btn btn-primary-custom" onclick="openModal(null)">
+                    <i class="fas fa-plus mr-2"></i>Add Root Account
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar" id="statsBar" style="grid-template-columns: repeat(6,1fr);">
+        <div class="stat-card"><div class="stat-label">Total Accounts</div><div class="stat-value text-dark" id="s-total">—</div></div>
+        <div class="stat-card"><div class="stat-label">Assets</div><div class="stat-value" style="color:var(--asset-color)" id="s-asset">—</div></div>
+        <div class="stat-card"><div class="stat-label">Liabilities</div><div class="stat-value" style="color:var(--liability-color)" id="s-liability">—</div></div>
+        <div class="stat-card"><div class="stat-label">Income</div><div class="stat-value" style="color:var(--income-color)" id="s-income">—</div></div>
+        <div class="stat-card"><div class="stat-label">Expenses</div><div class="stat-value" style="color:var(--expense-color)" id="s-expense">—</div></div>
+        <div class="stat-card"><div class="stat-label">Parties</div><div class="stat-value" style="color:var(--parties-color)" id="s-parties">—</div></div>
+    </div>
+
+    <!-- ===== LIST VIEW ===== -->
+    <div id="listView">
+        <!-- Legend -->
+        <div class="legend-bar mb-3">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--asset-color)"></span>Asset</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--liability-color)"></span>Liability</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--equity-color)"></span>Equity</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--income-color)"></span>Income</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--expense-color)"></span>Expense</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--parties-color)"></span>Parties</span>
+            <span class="ml-auto text-muted small"><i class="fas fa-grip-vertical mr-1"></i> Drag rows to reorder within same level</span>
+        </div>
+        <div id="treeContainer">
+            <div class="text-center py-5"><i class="fas fa-spinner fa-spin fa-2x text-primary"></i></div>
+        </div>
+    </div>
+
+    <!-- ===== ORG CHART VIEW ===== -->
+    <div id="orgView" style="display:none;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="legend-bar mb-0">
+                <span class="legend-item"><span class="legend-dot" style="background:var(--asset-color)"></span>Asset</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--liability-color)"></span>Liability</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--equity-color)"></span>Equity</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--income-color)"></span>Income</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--expense-color)"></span>Expense</span>
+                <span class="legend-item"><span class="legend-dot" style="background:var(--parties-color)"></span>Parties</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="orgZoom(0.1)"><i class="fas fa-search-plus"></i></button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="orgZoom(-0.1)"><i class="fas fa-search-minus"></i></button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="orgResetZoom()"><i class="fas fa-expand-arrows-alt"></i> Reset</button>
+            </div>
+        </div>
+        <div class="org-chart-wrapper">
+            <div id="orgChartContainer" class="org-chart"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="accountModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:540px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold" id="modalTitle"><i class="fas fa-layer-group mr-2 text-primary"></i>Add Account</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="AccountId" value="0">
+                <input type="hidden" id="ParentAccountNo" value="">
+                <input type="hidden" id="SelectedType" value="Asset">
+
+                <div id="parentInfo" class="alert alert-info py-2 small mb-3" style="display:none;border-radius:10px">
+                    <i class="fas fa-sitemap mr-1"></i> Adding under: <strong id="parentLabel"></strong>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Account Type</label>
+                    <div class="type-selector" style="grid-template-columns: repeat(6,1fr);">
+                        <div class="type-opt type-opt-Asset active" onclick="selectType('Asset')"><i class="fas fa-coins d-block mb-1"></i>Asset</div>
+                        <div class="type-opt type-opt-Liability" onclick="selectType('Liability')"><i class="fas fa-balance-scale d-block mb-1"></i>Liability</div>
+                        <div class="type-opt type-opt-Equity" onclick="selectType('Equity')"><i class="fas fa-chart-pie d-block mb-1"></i>Equity</div>
+                        <div class="type-opt type-opt-Income" onclick="selectType('Income')"><i class="fas fa-arrow-trend-up d-block mb-1"></i>Income</div>
+                        <div class="type-opt type-opt-Expense" onclick="selectType('Expense')"><i class="fas fa-receipt d-block mb-1"></i>Expense</div>
+                        <div class="type-opt type-opt-Parties" onclick="selectType('Parties')"><i class="fas fa-users d-block mb-1"></i>Parties</div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-5">
+                        <div class="mb-3">
+                            <label class="form-label">Account Code</label>
+                            <input type="text" id="AccountCode" class="form-control" placeholder="e.g. 1001">
+                        </div>
+                    </div>
+                    <div class="col-7">
+                        <div class="mb-3">
+                            <label class="form-label">Account Name</label>
+                            <input type="text" id="AccountName" class="form-control" placeholder="e.g. Cash at Bank">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-6">
+                        <div class="mb-3">
+                            <label class="form-label">Opening Balance</label>
+                            <input type="number" id="OpeningBalance" class="form-control" placeholder="0.00" step="0.01">
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mb-3">
+                            <label class="form-label">Sort Order</label>
+                            <input type="number" id="SortOrder" class="form-control" placeholder="Auto" min="0">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="IsActive" checked>
+                    <label class="form-check-label font-weight-600" for="IsActive">Account is Active</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-light" data-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary-custom" onclick="saveAccount()"><i class="fas fa-save mr-1"></i>Save Account</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+let allData = [];
+let currentView = 'tree';
+let orgScale = 1;
+
+$(function(){ loadTree(); });
+
+function loadTree() {
+    $('#treeContainer').html('<div class="text-center py-5"><i class="fas fa-spinner fa-spin fa-2x text-primary"></i></div>');
+    $.get('@Url.Action("GetAccounts","Account")', function(data) {
+        allData = data;
+        updateStats(data);
+        $('#treeContainer').html(renderTree(data, true));
+        initSortable();
+    });
+}
+
+function switchView(view) {
+    currentView = view;
+    if (view === 'tree') {
+        $('#listView').show();
+        $('#orgView').hide();
+        $('#btnTreeView').addClass('active');
+        $('#btnOrgView').removeClass('active');
+    } else {
+        $('#listView').hide();
+        $('#orgView').show();
+        $('#btnTreeView').removeClass('active');
+        $('#btnOrgView').addClass('active');
+        renderOrgChart(allData);
+    }
+}
+
+// ======= ORG CHART RENDERING =======
+const TYPE_COLORS = {
+    Asset: '#10b981', Liability: '#f59e0b', Equity: '#6366f1', Income: '#3b82f6', Expense: '#ef4444', Parties: '#0891b2'
+};
+
+function getColor(type) { return TYPE_COLORS[type] || '#64748b'; }
+
+function renderOrgChart(nodes) {
+    orgScale = 1;
+    const container = document.getElementById('orgChartContainer');
+    container.innerHTML = '';
+    container.style.transform = `scale(${orgScale})`;
+    container.style.transformOrigin = 'top center';
+    
+    if (!nodes || !nodes.length) {
+        container.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-inbox fa-3x mb-3"></i><p>No accounts found.</p></div>';
+        return;
+    }
+    
+    const outerUl = document.createElement('ul');
+    const rootLi = document.createElement('li');
+    
+    const vRoot = document.createElement('div');
+    vRoot.className = 'org-node-card virtual-root';
+    vRoot.innerHTML = `
+        <div style="font-size: 1.15rem; font-weight: 800; color: #60a5fa;"><i class="fas fa-cubes mr-2"></i>RT SOLUTION</div>
+        <div style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.1rem; color: #94a3b8; margin-top: 2px;">Chart of Accounts</div>
+    `;
+    
+    rootLi.appendChild(vRoot);
+    rootLi.appendChild(buildOrgTree(nodes));
+    outerUl.appendChild(rootLi);
+    container.appendChild(outerUl);
+}
+
+function buildOrgTree(nodes) {
+    const ul = document.createElement('ul');
+    nodes.forEach(n => {
+        const li = document.createElement('li');
+        
+        li.appendChild(buildOrgNodeCard(n));
+        
+        if (n.children && n.children.length > 0) {
+            li.appendChild(buildOrgTree(n.children));
+        }
+        
+        ul.appendChild(li);
+    });
+    return ul;
+}
+
+function buildOrgNodeCard(n) {
+    const color = getColor(n.type);
+    const balClass = n.currentBalance >= 0 ? 'color:' + color : 'color:#ef4444';
+    
+    const nodeEl = document.createElement('div');
+    nodeEl.className = 'org-node-card';
+    nodeEl.onclick = () => editNode(n);
+
+    // Avatar circle
+    const avatar = document.createElement('div');
+    avatar.className = 'org-node-avatar';
+    avatar.style.background = color;
+    
+    const typeIcons = { 
+        Asset: 'fa-coins', 
+        Liability: 'fa-balance-scale', 
+        Equity: 'fa-chart-pie', 
+        Income: 'fa-arrow-trend-up', 
+        Expense: 'fa-receipt',
+        Parties: 'fa-users'
+    };
+    avatar.innerHTML = `<i class="fas ${typeIcons[n.type] || 'fa-book'}"></i>`;
+
+    // Content container
+    const content = document.createElement('div');
+    content.className = 'org-node-content';
+
+    // Type badge (ribbon-style)
+    const badge = document.createElement('span');
+    badge.className = 'org-node-badge';
+    badge.style.background = color;
+    badge.textContent = n.type;
+
+    const name = document.createElement('div');
+    name.className = 'org-node-name';
+    name.textContent = n.name;
+
+    const code = document.createElement('div');
+    code.className = 'org-node-code';
+    code.textContent = n.code;
+
+    const bal = document.createElement('div');
+    bal.className = 'org-node-balance';
+    bal.style.cssText = balClass;
+    bal.textContent = formatNum(n.currentBalance);
+
+    content.appendChild(badge);
+    content.appendChild(name);
+    content.appendChild(code);
+    content.appendChild(bal);
+
+    nodeEl.appendChild(avatar);
+    nodeEl.appendChild(content);
+
+    return nodeEl;
+}
+
+function orgZoom(delta) {
+    orgScale = Math.min(Math.max(orgScale + delta, 0.4), 2);
+    document.getElementById('orgChartContainer').style.transform = `scale(${orgScale})`;
+}
+function orgResetZoom() {
+    orgScale = 1;
+    document.getElementById('orgChartContainer').style.transform = 'scale(1)';
+}
+// ======= END ORG CHART =======
+
+function flattenAll(nodes, out) {
+    (nodes||[]).forEach(n => { out.push(n); flattenAll(n.children, out); });
+}
+
+function updateStats(nodes) {
+    let all = []; flattenAll(nodes, all);
+    $('#s-total').text(all.length);
+    ['Asset','Liability','Income','Expense'].forEach(t => $(`#s-${t.toLowerCase()}`).text(all.filter(a=>a.type===t).length));
+    $('#s-parties').text(all.filter(a=>a.type==='Parties').length);
+}
+
+function renderTree(nodes, isRoot) {
+    if (!nodes || !nodes.length) return '';
+    const tag = isRoot ? 'ul class="coa-root"' : 'ul class="coa-group"';
+    let html = `<${tag} data-sortable="${isRoot ? 'root' : 'child'}">`;
+    nodes.forEach(n => {
+        const hasKids = n.children && n.children.length > 0;
+        const typeInitial = n.type[0];
+        const balClass = n.currentBalance >= 0 ? 'positive' : 'negative';
+        html += `
+        <li class="coa-item" data-id="${n.id}" data-code="${n.code}" data-sort="${n.sortOrder}">
+            ${!isRoot ? '<span class="coa-connector"></span>' : ''}
+            <div class="coa-card border-${n.type} ${isRoot ? 'root-card' : ''}">
+                <div class="left">
+                    <span class="drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></span>
+                    ${hasKids ? `<i class="fas fa-chevron-down toggle-icon open" onclick="toggleKids(this)"></i>` : `<i class="far fa-circle toggle-icon" style="visibility:hidden"></i>`}
+                    <div class="type-badge type-${n.type}">${typeInitial}</div>
+                    <div>
+                        <div class="acc-code">${n.code}</div>
+                        <div class="acc-name">${n.name}</div>
+                        <div class="acc-meta">${n.type} ${n.isActive ? '' : '<span class="badge badge-secondary ml-1">Inactive</span>'}</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="balance-chip mr-3">
+                        <i class="fas fa-wallet text-muted"></i>
+                        <div>
+                            <div style="font-size:.65rem;color:#94a3b8">Balance</div>
+                            <div class="amount ${balClass}">${formatNum(n.currentBalance)}</div>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-icon btn-icon-add" title="Add Sub-account" onclick="openModal('${n.code}','${n.type}','${n.name}')"><i class="fas fa-plus"></i></button>
+                        <button class="btn-icon btn-icon-edit" title="Edit" onclick='editNode(${JSON.stringify(n)})'><i class="fas fa-pen"></i></button>
+                        <button class="btn-icon btn-icon-del" title="Delete" onclick="deleteNode(${n.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+            ${hasKids ? `<div class="kids-wrap">${renderTree(n.children, false)}</div>` : ''}
+        </li>`;
+    });
+    html += '</ul>';
+    return html;
+}
+
+function formatNum(v) {
+    return new Intl.NumberFormat('en-US', {style:'currency', currency:'PKR', minimumFractionDigits:2}).format(v||0);
+}
+
+function toggleKids(icon) {
+    const wrap = $(icon).closest('.coa-item').find('> .kids-wrap');
+    $(icon).toggleClass('open closed');
+    wrap.slideToggle(200);
+}
+
+function initSortable() {
+    document.querySelectorAll('[data-sortable]').forEach(el => {
+        Sortable.create(el, {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+            onEnd: function(evt) {
+                const items = [];
+                evt.to.querySelectorAll(':scope > .coa-item').forEach((li, idx) => {
+                    items.push({ id: parseInt(li.dataset.id), sortOrder: (idx + 1) * 10 });
+                });
+                $.ajax({ url: '@Url.Action("ReorderAccounts","Account")', type: 'POST', contentType: 'application/json', data: JSON.stringify(items) });
+            }
+        });
+    });
+}
+
+function openModal(parentCode, parentType, parentName) {
+    $('#AccountId').val(0); $('#ParentAccountNo').val(parentCode||'');
+    $('#AccountCode').val(''); $('#AccountName').val('');
+    $('#OpeningBalance').val(''); $('#SortOrder').val(''); $('#IsActive').prop('checked', true);
+    if (parentCode) {
+        $('#parentInfo').show(); $('#parentLabel').text(`${parentCode} — ${parentName}`);
+        $('#modalTitle').html('<i class="fas fa-layer-group mr-2 text-primary"></i>Add Sub-account');
+        selectType(parentType||'Asset');
+    } else {
+        $('#parentInfo').hide();
+        $('#modalTitle').html('<i class="fas fa-layer-group mr-2 text-primary"></i>Add Root Account');
+        selectType('Asset');
+    }
+    $('#accountModal').modal('show');
+}
+
+function editNode(n) {
+    $('#AccountId').val(n.id); $('#ParentAccountNo').val(n.parentCode||'');
+    $('#AccountCode').val(n.code); $('#AccountName').val(n.name);
+    $('#OpeningBalance').val(n.openingBalance); $('#SortOrder').val(n.sortOrder);
+    $('#IsActive').prop('checked', n.isActive);
+    $('#parentInfo').hide();
+    $('#modalTitle').html('<i class="fas fa-pen mr-2 text-success"></i>Edit Account');
+    selectType(n.type);
+    $('#accountModal').modal('show');
+}
+
+function selectType(type) {
+    $('#SelectedType').val(type);
+    $('.type-opt').removeClass('active');
+    $(`.type-opt-${type}`).addClass('active');
+}
+
+function saveAccount() {
+    const code = $('#AccountCode').val().trim();
+    const name = $('#AccountName').val().trim();
+    if (!code || !name) { alert('Code and Name required.'); return; }
+    const model = {
+        AccountId: parseInt($('#AccountId').val()),
+        ParentAccountNo: $('#ParentAccountNo').val() || null,
+        AccountCode: code,
+        AccountName: name,
+        AccountType: $('#SelectedType').val(),
+        OpeningBalance: parseFloat($('#OpeningBalance').val()) || 0,
+        SortOrder: parseInt($('#SortOrder').val()) || 0,
+        IsActive: $('#IsActive').is(':checked')
+    };
+    $.ajax({
+        url: '@Url.Action("UpsertAccount","Account")',
+        type: 'POST', contentType: 'application/json', data: JSON.stringify(model),
+        success: function(r) {
+            if (r.success) { $('#accountModal').modal('hide'); loadTree(); }
+            else { alert(r.message); }
+        }
+    });
+}
+
+function deleteNode(id) {
+    if (!confirm('Delete this account? This cannot be undone.')) return;
+    $.post('@Url.Action("DeleteAccount","Account")', { id }, function(r) {
+        if (r.success) loadTree();
+        else alert(r.message);
+    });
+}
+</script>
+}

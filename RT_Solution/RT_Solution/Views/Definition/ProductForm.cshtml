@@ -1,0 +1,599 @@
+@model DataBaseLayer.Models.Product
+@{
+    Layout = "~/Views/Shared/adminlayout.cshtml";
+    ViewData["Title"] = Model.ProductId > 0 ? "Edit Product" : "Add New Product";
+    var categories = ViewBag.Categories as IEnumerable<DataBaseLayer.Models.Category> ?? new List<DataBaseLayer.Models.Category>();
+    var uoms = ViewBag.Uoms as IEnumerable<string> ?? new List<string>();
+}
+
+<div class="container-fluid">
+    <form asp-action="UpsertProduct" method="post" id="productForm" enctype="multipart/form-data">
+    @{ var shops = ViewBag.Shops as IEnumerable<DataBaseLayer.Models.Shop> ?? new List<DataBaseLayer.Models.Shop>(); var singleShop = shops.Count() == 1; var selectedShop = shops.FirstOrDefault(); }
+    <div class="row">
+        <div class="col-md-6 form-group">
+            <label class="font-weight-bold">Shop <span class="text-danger">*</span></label>
+            @if (singleShop) {
+    <select asp-for="ShopId" class="form-control select2" disabled>
+        <option value="@selectedShop.ShopId" selected>@selectedShop.ShopName</option>
+    </select>
+    <input type="hidden" asp-for="ShopId" value="@selectedShop.ShopId" />
+} else {
+    <select asp-for="ShopId" class="form-control select2" required>
+        <option value="">-- Select Shop --</option>
+                        @foreach (var s in shops)
+                        {
+                            @if (s.ShopId == Model.ShopId)
+                            {
+                                <option value="@s.ShopId" selected>@s.ShopName</option>
+                            }
+                            else
+                            {
+                                <option value="@s.ShopId">@s.ShopName</option>
+                            }
+                        }
+    </select>
+}
+        </div>
+    </div>
+        <input type="hidden" asp-for="ProductId" />
+        <input type="hidden" asp-for="CreatedAt" />
+
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="m-0 text-dark"><i class="fas fa-cube mr-2"></i> @ViewData["Title"]</h2>
+                    <p class="text-muted">Fill in the details below to @(Model.ProductId > 0 ? "update the existing" : "create a new") product.</p>
+                </div>
+                <div>
+                    <a asp-action="ProductList" asp-controller="Definition" class="btn btn-secondary shadow-sm mr-2">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to List
+                    </a>
+                    <button type="submit" class="btn btn-primary shadow-sm px-4">
+                        <i class="fas fa-save mr-1"></i> Save Product
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Left Column: Main Info -->
+            <div class="col-lg-8">
+                <!-- General Information -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-primary"><i class="fas fa-info-circle mr-2"></i> General Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8 form-group">
+                                <label class="font-weight-bold">Product Name <span class="text-danger">*</span></label>
+                                <input asp-for="ProductName" class="form-control form-control-lg" placeholder="e.g. Wireless Mouse M185" required />
+                                <span asp-validation-for="ProductName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="font-weight-bold text-primary">Product Type <span class="text-danger">*</span></label>
+                                <select asp-for="ProductType" class="form-control form-control-lg" required>
+                                    <option value="Standard">Standard / Raw Material</option>
+                                    <option value="FinishedGood">Finished Good (Has BOM)</option>
+                                    <option value="ProductionItem">Production Item (Has BOM)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Product Code <span class="text-danger">*</span></label>
+                                @{
+                                    var isAuto = (ViewBag.AutoGenerateCodes as string) == "true";
+                                    var codeVal = string.IsNullOrEmpty(Model.ProductCode) ? (isAuto ? "AUTO-GENERATED" : "") : Model.ProductCode;
+                                }
+                                <input asp-for="ProductCode" class="form-control @(isAuto ? "bg-light" : "")" value="@codeVal" readonly="@isAuto" placeholder="e.g. P-001" required />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Barcode</label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text"><i class="fas fa-barcode"></i></span>
+                                    </div>
+                                    <input asp-for="Barcode" class="form-control" placeholder="1234567890" id="productBarcode" />
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-outline-danger" onclick="generateRandomBarcode()" title="Generate Unique Barcode">
+                                            <i class="fas fa-magic"></i> Gen
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12 form-group mb-0">
+                                <label class="font-weight-bold">Description</label>
+                                <textarea asp-for="Description" class="form-control" rows="3" placeholder="Enter product description..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pricing & Margins -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-success"><i class="fas fa-dollar-sign mr-2"></i> Pricing & Financials</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Cost Price</label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">$</span>
+                                    </div>
+                                    <input type="number" step="0.01" asp-for="CostPrice" class="form-control" placeholder="0.00" onchange="calculateMargins()" />
+                                </div>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Selling Price</label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">$</span>
+                                    </div>
+                                    <input type="number" step="0.01" asp-for="SellingPrice" class="form-control" placeholder="0.00" onchange="calculateMargins()" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group mb-0">
+                                <label class="font-weight-bold">Minimum Margin (%)</label>
+                                <input type="number" step="0.01" asp-for="MinMargin" class="form-control" placeholder="e.g. 15.00" />
+                            </div>
+                            <div class="col-md-6 form-group mb-0">
+                                <label class="font-weight-bold">Maximum Discount (%)</label>
+                                <input type="number" step="0.01" asp-for="MaxDiscount" class="form-control" placeholder="e.g. 10.00" />
+                            </div>
+                        </div>
+                        <div class="row mt-3" id="marginAlert" style="display:none;">
+                            <div class="col-12">
+                                <div class="alert alert-info py-2 m-0">
+                                    <i class="fas fa-calculator mr-2"></i> Calculated Margin: <strong id="calculatedMargin">0%</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Variants (Sizes/Colors) -->
+                <div class="card shadow-sm border-0 mb-4" id="sectionVariants" style="display:none;">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title m-0 font-weight-bold text-purple"><i class="fas fa-layer-group mr-2"></i> Product Variants</h5>
+                        <button type="button" class="btn btn-outline-purple btn-sm" onclick="addVariantRow()">
+                            <i class="fas fa-plus mr-1"></i> Add Variant
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0" id="tblVariants">
+                                <thead class="bg-light small text-uppercase font-weight-bold">
+                                    <tr>
+                                        <th>Size</th>
+                                        <th>Color</th>
+                                        <th>SKU / Barcode</th>
+                                        <th>Prices (Cost/Sell)</th>
+                                        <th width="50px"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.ProductVariants != null && Model.ProductVariants.Any())
+                                    {
+                                        int i = 0;
+                                        foreach (var variant in Model.ProductVariants)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <input type="hidden" name="ProductVariants[@i].VariantId" value="@variant.VariantId" />
+                                                    <input type="text" name="ProductVariants[@i].Size" value="@variant.Size" class="form-control form-control-sm" placeholder="M, L, XL..." />
+                                                </td>
+                                                <td>
+                                                    <input type="text" name="ProductVariants[@i].Color" value="@variant.Color" class="form-control form-control-sm" placeholder="Red, Blue..." />
+                                                </td>
+                                                <td>
+                                                    <input type="text" name="ProductVariants[@i].VariantSku" value="@variant.VariantSku" class="form-control form-control-sm mb-1" placeholder="SKU" />
+                                                    <input type="text" name="ProductVariants[@i].VariantBarcode" value="@variant.VariantBarcode" class="form-control form-control-sm" placeholder="Barcode" />
+                                                </td>
+                                                <td>
+                                                    <div class="input-group input-group-sm mb-1">
+                                                        <div class="input-group-prepend"><span class="input-group-text">$</span></div>
+                                                        <input type="number" step="0.01" name="ProductVariants[@i].VariantCostPrice" value="@variant.VariantCostPrice" class="form-control" placeholder="Cost" />
+                                                    </div>
+                                                    <div class="input-group input-group-sm">
+                                                        <div class="input-group-prepend"><span class="input-group-text">$</span></div>
+                                                        <input type="number" step="0.01" name="ProductVariants[@i].VariantSellingPrice" value="@variant.VariantSellingPrice" class="form-control" placeholder="Sell" />
+                                                    </div>
+                                                </td>
+                                                <td class="text-center align-middle">
+                                                    <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeVariantRow(this)">
+                                                        <i class="fas fa-times-circle"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            i++;
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Batches -->
+                @if (Model.ProductId > 0 && Model.TrackBatches)
+                {
+                    <div class="card shadow-sm border-0 mb-4">
+            @*             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h5 class="card-title m-0 font-weight-bold text-dark"><i class="fas fa-boxes mr-2"></i> Batches & Lots</h5>
+                            @if (Model.ProductBatches == null || !Model.ProductBatches.Any())
+                            {
+                                <button type="button" class="btn btn-warning btn-sm shadow-sm" onclick="initializeBatches(@Model.ProductId)">
+                                    <i class="fas fa-magic mr-1"></i> Initialize Batches from Inventory
+                                </button>
+                            }
+                        </div> *@
+                        <div class="card-body p-0">
+                            @if (Model.ProductBatches != null && Model.ProductBatches.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0">
+                                        <thead class="bg-light small text-uppercase font-weight-bold">
+                                            <tr>
+                                                <th>Batch No</th>
+                                                <th>Received</th>
+                                                <th>Expiry</th>
+                                                <th>Status</th>
+                                                <th class="text-right">Qty Received</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var b in Model.ProductBatches)
+                                            {
+                                                <tr>
+                                                    <td class="font-weight-bold text-primary">@b.BatchNumber</td>
+                                                    <td>@b.ReceivingDate.ToString("dd MMM yyyy")</td>
+                                                    <td>@(b.ExpiryDate?.ToString("dd MMM yyyy") ?? "N/A")</td>
+                                                    <td>
+                                                        <span class="badge badge-@(b.Status == "Active" ? "success" : "secondary")">@b.Status</span>
+                                                    </td>
+                                                    <td class="text-right font-weight-bold">@b.TotalQuantityReceived.ToString("N2")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-4 text-center">
+                                    <div class="alert alert-warning mb-0 text-left">
+                                        <i class="fas fa-exclamation-triangle mr-2"></i> <strong>Batch Tracking Enabled but No Batches Found!</strong> 
+                                        If this is an old product with existing inventory, click the "Initialize Batches" button above to migrate its inventory into a tracking batch.
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+            </div>
+
+            <!-- Right Column: Settings & Stock -->
+            <div class="col-lg-4">
+                <!-- Organization -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-info"><i class="fas fa-image mr-2"></i> Product Image</h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                            {
+                                <img src="~/uploads/products/@Model.ImageUrl" id="imgPreview" class="img-thumbnail" style="width: 200px; height: 200px; object-fit: contain;" />
+          
+                            }
+                            else
+                            {
+                                <img src="" id="imgPreview" class="img-thumbnail" style="width: 200px; height: 200px; object-fit: contain; display: none;" />
+                                <div class="product-avatar-placeholder d-flex align-items-center justify-content-center bg-gradient-info text-white rounded shadow-sm border mx-auto" id="imgPreviewPlaceholder" style="width: 200px; height: 200px; font-size: 80px;">
+                                    <i class="fas fa-cube"></i>
+                                </div>
+                            }
+                        </div>
+                        <div class="custom-file text-left">
+                            <input type="file" name="productImageFile" class="custom-file-input" id="productImageFile" accept="image/*" onchange="previewImage(this)">
+                            <label class="custom-file-label" for="productImageFile">Choose image</label>
+                        </div>
+                        <input type="hidden" asp-for="ImageUrl" />
+                    </div>
+                </div>
+
+                <!-- Organization -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-warning"><i class="fas fa-tags mr-2"></i> Organization</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label class="font-weight-bold">Category <span class="text-danger">*</span></label>
+                            <select asp-for="CategoryId" class="form-control select2" required>
+                                <option value="">-- Select Category --</option>
+                                @foreach (var cat in categories)
+                                {
+                                    <option value="@cat.CategoryId">@cat.CategoryName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold">Base Unit of Measure</label>
+                            <select asp-for="UnitOfMeasure" class="form-control">
+                                <option value="">-- Select UOM --</option>
+                                @foreach (var uom in uoms)
+                                {
+                                    <option value="@uom">@uom</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">UOM Multiplier</label>
+                            <input type="number" step="0.01" asp-for="Multiplier" class="form-control" placeholder="e.g. 100.00" />
+                            <small class="text-muted">Factor used in calculations (e.g. 100 for KG bags).</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inventory Control -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-info"><i class="fas fa-warehouse mr-2"></i> Inventory Control</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Reorder Level</label>
+                                <input type="number" asp-for="ReorderLevel" class="form-control" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">Reorder Qty</label>
+                                <input type="number" asp-for="ReorderQuantity" class="form-control" />
+                            </div>
+                        </div>
+                        <hr />
+                        <div class="custom-control custom-checkbox mb-2">
+                            <input type="checkbox" class="custom-control-input" id="chkHasVariants" onchange="toggleVariants()" @(Model.ProductVariants != null && Model.ProductVariants.Any() ? "checked" : "")>
+                            <label class="custom-control-label font-weight-bold text-purple" for="chkHasVariants">This product has multiple variants (Size/Color)</label>
+                        </div>
+                        <hr />
+                        <div class="custom-control custom-switch mb-2">
+                            <input type="checkbox" class="custom-control-input" asp-for="TrackBatches" onchange="toggleBatchSize()">
+                            <label class="custom-control-label font-weight-bold" for="TrackBatches">Track Batches/Lots</label>
+                        </div>
+                        <div id="batchSizeDiv" class="form-group mb-3" style="display:none;">
+                            <label class="font-weight-bold"><i class="fas fa-boxes mr-1 text-primary"></i> Batch Size (Qty per Batch)</label>
+                            <input type="number" asp-for="BatchSize" class="form-control" placeholder="e.g. 10" min="1" />
+                            <small class="text-muted">If specified, purchase quantities are split into batches of this size.</small>
+                        </div>
+                        <div class="custom-control custom-switch mb-3">
+                            <input type="checkbox" class="custom-control-input" asp-for="IsPerishable" onchange="toggleShelfLife()">
+                            <label class="custom-control-label font-weight-bold" for="IsPerishable">Is Perishable Item</label>
+                        </div>
+                        <div id="shelfLifeDiv" class="form-group mb-0" style="display:none;">
+                            <label class="font-weight-bold">Shelf Life (Days)</label>
+                            <input type="number" asp-for="ShelfLife" class="form-control" placeholder="Days" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title m-0 font-weight-bold text-secondary"><i class="fas fa-toggle-on mr-2"></i> Publishing</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="custom-control custom-switch custom-switch-lg custom-switch-success">
+                            <input type="checkbox" class="custom-control-input" asp-for="IsActive">
+                            <label class="custom-control-label font-weight-bold" for="IsActive">Available for Sales/Purchase</label>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0">Inactive products cannot be selected in transactions.</p>
+                    </div>
+                </div>
+
+                <!-- Product Variants (Sizes/Colors) -->
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .text-purple { color: #6f42c1; }
+    .btn-outline-purple { color: #6f42c1; border-color: #6f42c1; }
+    .btn-outline-purple:hover { background-color: #6f42c1; color: white; }
+    /* ... existing styles ... */
+</style>
+
+<style>
+    .custom-switch-lg .custom-control-label::before {
+        height: 1.5rem;
+        width: 2.5rem;
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-label::after {
+        width: calc(1.5rem - 4px);
+        height: calc(1.5rem - 4px);
+        border-radius: 1rem;
+    }
+    .custom-switch-lg .custom-control-input:checked ~ .custom-control-label::after {
+        transform: translateX(1rem);
+    }
+    .form-control-lg {
+        font-size: 1.2rem;
+        font-weight: 500;
+        border-width: 2px;
+    }
+    .form-control:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.1);
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function generateRandomBarcode() {
+            var date = new Date();
+            var yy = String(date.getUTCFullYear()).slice(-2);
+            var mm = String(date.getUTCMonth() + 1).padStart(2, '0');
+            var dd = String(date.getUTCDate()).padStart(2, '0');
+            var hh = String(date.getUTCHours()).padStart(2, '0');
+            var min = String(date.getUTCMinutes()).padStart(2, '0');
+            var ss = String(date.getUTCSeconds()).padStart(2, '0');
+            
+            var barcode = "8" + yy + mm + dd + hh + min + ss;
+            $('#productBarcode').val(barcode);
+        }
+
+        $(document).ready(function () {
+            toggleShelfLife();
+            calculateMargins();
+            toggleVariants();
+            toggleBatchSize();
+        });
+
+        function toggleVariants() {
+            if ($('#chkHasVariants').is(':checked')) {
+                $('#sectionVariants').slideDown();
+                if ($('#tblVariants tbody tr').length === 0) {
+                    addVariantRow();
+                }
+            } else {
+                $('#sectionVariants').slideUp();
+            }
+        }
+
+        var variantIndex = @(Model.ProductVariants?.Count ?? 0);
+
+        function addVariantRow() {
+            var row = `
+                <tr>
+                    <td>
+                        <input type="hidden" name="ProductVariants[${variantIndex}].VariantId" value="0" />
+                        <input type="text" name="ProductVariants[${variantIndex}].Size" class="form-control form-control-sm" placeholder="M, L, XL..." />
+                    </td>
+                    <td>
+                        <input type="text" name="ProductVariants[${variantIndex}].Color" class="form-control form-control-sm" placeholder="Red, Blue..." />
+                    </td>
+                    <td>
+                        <input type="text" name="ProductVariants[${variantIndex}].VariantSku" class="form-control form-control-sm mb-1" placeholder="SKU" />
+                        <input type="text" name="ProductVariants[${variantIndex}].VariantBarcode" class="form-control form-control-sm" placeholder="Barcode" />
+                    </td>
+                    <td>
+                        <div class="input-group input-group-sm mb-1">
+                            <div class="input-group-prepend"><span class="input-group-text">$</span></div>
+                            <input type="number" step="0.01" name="ProductVariants[${variantIndex}].VariantCostPrice" class="form-control" placeholder="Cost" />
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <div class="input-group-prepend"><span class="input-group-text">$</span></div>
+                            <input type="number" step="0.01" name="ProductVariants[${variantIndex}].VariantSellingPrice" class="form-control" placeholder="Sell" />
+                        </div>
+                    </td>
+                    <td class="text-center align-middle">
+                        <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeVariantRow(this)">
+                            <i class="fas fa-times-circle"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+            $('#tblVariants tbody').append(row);
+            variantIndex++;
+        }
+
+        function removeVariantRow(btn) {
+            $(btn).closest('tr').remove();
+            reindexVariants();
+        }
+
+        function reindexVariants() {
+            $('#tblVariants tbody tr').each(function(index) {
+                $(this).find('input, select').each(function() {
+                    var name = $(this).attr('name');
+                    if (name) {
+                        var newName = name.replace(/\[\d+\]/, '[' + index + ']');
+                        $(this).attr('name', newName);
+                    }
+                });
+            });
+            variantIndex = $('#tblVariants tbody tr').length;
+        }
+
+        function toggleShelfLife() {
+            if ($('#IsPerishable').is(':checked')) {
+                $('#shelfLifeDiv').slideDown();
+            } else {
+                $('#shelfLifeDiv').slideUp();
+                $('#ShelfLife').val('');
+            }
+        }
+
+        function toggleBatchSize() {
+            if ($('#TrackBatches').is(':checked')) {
+                $('#batchSizeDiv').slideDown();
+                $('#BatchSize').attr('min', '1');
+            } else {
+                $('#batchSizeDiv').slideUp();
+                $('#BatchSize').removeAttr('min').val('');
+            }
+        }
+
+        function calculateMargins() {
+            var cost = parseFloat($('#CostPrice').val()) || 0;
+            var selling = parseFloat($('#SellingPrice').val()) || 0;
+            
+            if (cost > 0 && selling > 0) {
+                var margin = ((selling - cost) / selling) * 100;
+                $('#calculatedMargin').text(margin.toFixed(2) + '%');
+                $('#marginAlert').fadeIn();
+                
+                if (margin < 0) $('#calculatedMargin').addClass('text-danger').removeClass('text-success');
+                else $('#calculatedMargin').addClass('text-success').removeClass('text-danger');
+            } else {
+                $('#marginAlert').hide();
+            }
+        }
+
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    $('#imgPreviewPlaceholder').hide();
+                    $('#imgPreview').attr('src', e.target.result).show();
+                }
+                reader.readAsDataURL(input.files[0]);
+                $(input).next('.custom-file-label').html(input.files[0].name);
+            }
+        }
+
+        function initializeBatches(productId) {
+            swal({
+                title: "Initialize Batches?",
+                text: "This will create a new 'LEGACY-BATCH' and move all existing un-batched inventory for this product into it. Are you sure?",
+                icon: "warning",
+                buttons: true,
+                dangerMode: true,
+            })
+            .then((willInitialize) => {
+                if (willInitialize) {
+                    $.post('@Url.Action("InitializeBatches", "Definition")', { productId: productId }, function (res) {
+                        if (res.success) {
+                            swal("Success", res.message, "success").then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            swal("Error", res.message, "error");
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}
